@@ -249,3 +249,90 @@ async function submitBooking(event) {
         btn.innerText = 'Подтвердить заявку';
     }
 }
+
+
+// Загружает опрос для конкретного контейнера по его data-place
+async function fetchPoll(container) {
+    const place = container.dataset.place || 'main01';
+
+    try {
+        const response = await fetch(`/api/poll?place=${encodeURIComponent(place)}`);
+        if (response.status === 404) {
+            // Если активного опроса для этого места нет — просто скрываем блок
+            container.style.display = 'none';
+            return;
+        }
+        if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+
+        const poll = await response.json();
+        container.style.display = '';
+        renderPoll(container, poll);
+    } catch (err) {
+        console.warn(`Не удалось загрузить опрос (${place}):`, err);
+        container.style.display = 'none';
+    }
+}
+
+// Отрисовка карточки опроса
+function renderPoll(container, poll) {
+    const hasVoted = poll.options.some(opt => opt.votedByMe);
+    const total = Number(poll.totalVotes) || 0;
+
+    const optionsHtml = poll.options.map(opt => {
+        const percent = total > 0 ? Math.round((opt.votes / total) * 100) : 0;
+        const text = escapeHtml(opt.text);
+        const mark = opt.votedByMe ? '✓ ' : '';
+
+        return `
+            <button type="button"
+                    class="poll-option ${opt.votedByMe ? 'voted' : ''}"
+                    onclick="voteInPoll(${opt.id}, this)">
+                <div class="poll-bar" style="width: ${hasVoted ? percent : 0}%"></div>
+                <span class="poll-text">${mark}${text}</span>
+                ${hasVoted ? `<span class="poll-percent">${percent}%</span>` : ''}
+            </button>
+        `;
+    }).join('');
+
+    container.innerHTML = `
+        <h3 class="poll-question">${escapeHtml(poll.question)}</h3>
+        <div class="poll-options">${optionsHtml}</div>
+        <div class="poll-footer">Всего голосов: ${total}</div>
+    `;
+}
+
+// Отправка голоса на /api/poll/vote
+async function voteInPoll(optionId, buttonEl) {
+    const container = buttonEl.closest('.poll-widget');
+    if (!container) return;
+
+    const place = container.dataset.place || 'main01';
+
+    // Блокируем кнопки на время запроса, чтобы не было двойных кликов
+    container.querySelectorAll('.poll-option').forEach(btn => btn.disabled = true);
+
+    try {
+        const response = await fetch('/api/poll/vote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ optionId, place })
+        });
+
+        if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+
+        const updatedPoll = await response.json();
+        if (updatedPoll && updatedPoll.options) {
+            renderPoll(container, updatedPoll);
+        } else {
+            fetchPoll(container);
+        }
+    } catch (err) {
+        console.error('Ошибка при голосовании:', err);
+        container.querySelectorAll('.poll-option').forEach(btn => btn.disabled = false);
+    }
+}
+
+// Автоматически инициализируем все блоки .poll-widget на странице
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.poll-widget').forEach(fetchPoll);
+});

@@ -13,6 +13,8 @@ add_executable(${PROJECT_NAME}
     EventController.cpp
     DishRepository.cpp
     ImgService.cpp
+    PollController.cpp
+    PollRepository.cpp
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Drogon::Drogon)
