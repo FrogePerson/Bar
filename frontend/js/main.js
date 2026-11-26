@@ -336,3 +336,116 @@ async function voteInPoll(optionId, buttonEl) {
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.poll-widget').forEach(fetchPoll);
 });
+
+async function fetchCommentBox(container) {
+    const place = container.dataset.place || 'main01';
+
+    try {
+        const response = await fetch(`/api/comments?place=${encodeURIComponent(place)}`);
+        if (response.status === 404) {
+            container.style.display = 'none';
+            return;
+        }
+        if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+
+        const box = await response.json();
+        container.style.display = '';
+        renderCommentBox(container, box);
+    } catch (err) {
+        console.warn(`Не удалось загрузить комментарии (${place}):`, err);
+        container.style.display = 'none';
+    }
+}
+
+function renderCommentBox(container, box) {
+    container.dataset.boxId = box.id;
+
+    // Если разметка формы еще не создана — создаем каркас
+    if (!container.querySelector('.comment-form')) {
+        container.innerHTML = `
+            <h3 class="comment-title"></h3>
+            <form class="comment-form">
+                <input type="text" name="name" maxlength="100" required placeholder="Ваше имя">
+                <textarea name="txt" rows="3" maxlength="1000" required placeholder="Ваш комментарий..."></textarea>
+                <button type="submit">Отправить</button>
+                <div class="comment-status"></div>
+            </form>
+            <div class="comment-list"></div>
+        `;
+
+        container.querySelector('.comment-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            submitComment(container, e.target);
+        });
+    }
+
+    container.querySelector('.comment-title').textContent = box.name || 'Комментарии';
+
+    // Автоподстановка имени, если пользователь уже оставлял комментарий с этой кукой
+    const nameInput = container.querySelector('input[name="name"]');
+    if (box.savedName && !nameInput.value.trim()) {
+        nameInput.value = box.savedName;
+    }
+
+    const listEl = container.querySelector('.comment-list');
+    const comments = Array.isArray(box.comments) ? box.comments : [];
+
+    if (comments.length === 0) {
+        listEl.innerHTML = '<p class="comment-empty">Пока нет комментариев. Будьте первым!</p>';
+        return;
+    }
+
+    listEl.innerHTML = comments.map(cmt => `
+        <div class="comment-item">
+            <div class="comment-author">${escapeHtml(cmt.name)}</div>
+            <p class="comment-text">${escapeHtml(cmt.txt)}</p>
+        </div>
+    `).join('');
+}
+
+async function submitComment(container, form) {
+    const boxId = Number(container.dataset.boxId);
+    const place = container.dataset.place || 'main01';
+    const statusEl = form.querySelector('.comment-status');
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    const name = form.name.value.trim();
+    const txt = form.txt.value.trim();
+
+    if (!name || !txt) return;
+
+    submitBtn.disabled = true;
+    statusEl.style.color = '#aaa';
+    statusEl.textContent = 'Отправка...';
+
+    try {
+        const response = await fetch('/api/comment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ boxId, place, name, txt })
+        });
+
+        if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+
+        const updatedBox = await response.json();
+        form.txt.value = '';
+        statusEl.style.color = '#4caf50';
+        statusEl.textContent = 'Комментарий добавлен!';
+
+        if (updatedBox && updatedBox.comments) {
+            renderCommentBox(container, updatedBox);
+        } else {
+            fetchCommentBox(container);
+        }
+    } catch (err) {
+        console.error('Ошибка при отправке комментария:', err);
+        statusEl.style.color = '#f44336';
+        statusEl.textContent = 'Не удалось отправить комментарий.';
+    } finally {
+        submitBtn.disabled = false;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.comment-widget').forEach(fetchCommentBox);
+});

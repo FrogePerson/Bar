@@ -15,6 +15,8 @@ add_executable(${PROJECT_NAME}
     ImgService.cpp
     PollController.cpp
     PollRepository.cpp
+    CommentRepository.cpp
+    CommentController.cpp
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Drogon::Drogon)

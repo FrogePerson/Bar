@@ -57,3 +57,33 @@ INSERT INTO poll_options (poll_id, text) VALUES (1, 'Классический с
 INSERT INTO poll_options (poll_id, text) VALUES (1, 'Хугарден вишневый');
 INSERT INTO poll_options (poll_id, text) VALUES (1, 'Охота крепкая');
 INSERT INTO poll_options (poll_id, text) VALUES (1, 'Балтика 9');
+
+
+CREATE TABLE IF NOT EXISTS comment_boxes (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    place VARCHAR(255) DEFAULT 'main01',
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS comments (
+    id SERIAL PRIMARY KEY,
+    box_id INTEGER NOT NULL REFERENCES comment_boxes(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    txt TEXT NOT NULL,
+    commentator_id VARCHAR(64) NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_comment_boxes_place_active ON comment_boxes (place, is_active);
+CREATE INDEX IF NOT EXISTS idx_comments_box_id ON comments (box_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_comments_commentator_id ON comments (commentator_id, created_at DESC);
+
+INSERT INTO comment_boxes (name, place, is_active)
+VALUES ('Отзывы и впечатления', 'main01', true);
+
+INSERT INTO comments (box_id, name, txt, commentator_id)
+VALUES
+    (1, 'Алексей', 'Отличные бургеры и уютная атмосфера, обязательно зайдем еще!', 'seed-user-1'),
+    (1, 'Мария', 'Отличная жэба на главной странице!', 'seed-user-2');
