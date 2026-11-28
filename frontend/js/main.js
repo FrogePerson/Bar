@@ -449,3 +449,237 @@ async function submitComment(container, form) {
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.comment-widget').forEach(fetchCommentBox);
 });
+
+async function fetchGallery() {
+    const container = document.getElementById('gallery-container');
+    if (!container) return;
+
+    try {
+        const response = await fetch('/api/gallery');
+        if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+
+        const sections = await response.json();
+        renderGallery(sections);
+    } catch (err) {
+        console.warn('Сервер /api/gallery недоступен:', err);
+        container.innerHTML = '<p class="loading">Галерея временно недоступна.</p>';
+    }
+}
+
+function buildPhotoGalleryHtml(section) {
+    const images = Array.isArray(section.images) && section.images.length > 0
+        ? section.images
+        : [{ imageUrl: '/img/dish-placeholder.png', caption: section.title || '' }];
+
+    const mainImg = images[0];
+    const mainUrl = escapeHtml(mainImg.imageUrl || '/img/dish-placeholder.png');
+    const mainCaption = escapeHtml(mainImg.caption || '');
+
+    const thumbsHtml = images.length > 1
+        ? `<div class="showcase-thumbs">
+            ${images.map((img, idx) => {
+            const url = escapeHtml(img.imageUrl || '/img/dish-placeholder.png');
+            const cap = escapeHtml(img.caption || '');
+            return `
+                    <button type="button"
+                            class="showcase-thumb ${idx === 0 ? 'active' : ''}"
+                            data-src="${url}"
+                            data-caption="${cap}"
+                            onclick="selectGalleryThumb(this)">
+                        <img src="${url}" alt="${cap}" loading="lazy">
+                    </button>
+                `;
+        }).join('')}
+           </div>`
+        : '';
+
+    return `
+        <div class="showcase-media">
+            <div class="showcase-main-photo-wrap" onclick="openGalleryLightboxFromCard(this)">
+                <img class="showcase-main-photo" src="${mainUrl}" alt="${mainCaption}" loading="lazy">
+                <div class="showcase-photo-caption" ${mainCaption ? '' : 'style="display:none;"'}>${mainCaption}</div>
+            </div>
+            ${thumbsHtml}
+        </div>
+    `;
+}
+
+function buildTextFieldsHtml(section) {
+    const subtitle = section.subtitle ? `<span class="showcase-subtitle">${escapeHtml(section.subtitle)}</span>` : '';
+    const title = section.title ? `<h3 class="showcase-title">${escapeHtml(section.title)}</h3>` : '';
+    const lead = section.leadText ? `<p class="showcase-lead">${escapeHtml(section.leadText)}</p>` : '';
+    const body = section.bodyText ? `<p class="showcase-body">${escapeHtml(section.bodyText)}</p>` : '';
+    const highlight = section.highlightText ? `<div class="showcase-highlight">${escapeHtml(section.highlightText)}</div>` : '';
+
+    return `
+        <div class="showcase-text">
+            ${subtitle}
+            ${title}
+            ${lead}
+            ${body}
+            ${highlight}
+        </div>
+    `;
+}
+
+function renderGallery(sections) {
+    const container = document.getElementById('gallery-container');
+    if (!container) return;
+
+    if (!Array.isArray(sections) || sections.length === 0) {
+        container.innerHTML = '<p class="loading">Разделы галереи пока не заполнены.</p>';
+        return;
+    }
+
+    const overview = sections.find(s => s.blockType === 'overview');
+    const halls = sections.filter(s => s.blockType === 'hall');
+    const kitchen = sections.filter(s => s.blockType === 'kitchen');
+
+    let html = '';
+
+    // 1. Обобщающий блок с видео
+    if (overview) {
+        const posterUrl = (overview.images && overview.images[0] && overview.images[0].imageUrl)
+            ? escapeHtml(overview.images[0].imageUrl)
+            : '/img/dish-placeholder.png';
+
+        const videoHtml = overview.videoUrl
+            ? `
+                <div class="overview-video-wrap">
+                    <video id="overviewVideo"
+                           class="overview-video"
+                           autoplay
+                           muted
+                           loop
+                           playsinline
+                           poster="${posterUrl}">
+                        <source src="${escapeHtml(overview.videoUrl)}" type="video/mp4">
+                    </video>
+                    <div class="overview-video-controls">
+                        <button type="button" class="video-ctrl-btn" onclick="toggleOverviewPlay(this)">Пауза</button>
+                        <button type="button" class="video-ctrl-btn" onclick="toggleOverviewMute(this)">Звук: выкл</button>
+                    </div>
+                </div>
+            `
+            : buildPhotoGalleryHtml(overview);
+
+        html += `
+            <div class="showcase-overview" id="gallery-overview">
+                ${videoHtml}
+                <div class="overview-text">
+                    ${overview.subtitle ? `<span class="showcase-subtitle">${escapeHtml(overview.subtitle)}</span>` : ''}
+                    ${overview.title ? `<h3 class="showcase-title">${escapeHtml(overview.title)}</h3>` : ''}
+                    ${overview.leadText ? `<p class="showcase-lead">${escapeHtml(overview.leadText)}</p>` : ''}
+                    ${overview.bodyText ? `<p class="showcase-body">${escapeHtml(overview.bodyText)}</p>` : ''}
+                    ${overview.highlightText ? `<div class="showcase-highlight">${escapeHtml(overview.highlightText)}</div>` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    // 2. Два зала (чередуем фото слева/справа)
+    if (halls.length > 0) {
+        html += `
+            <div class="showcase-group" id="gallery-halls">
+                <div class="showcase-group-header">
+                    <span>Пространство</span>
+                    <h3>Наши залы</h3>
+                </div>
+                ${halls.map((hall, idx) => `
+                    <article class="showcase-split ${idx % 2 === 1 ? 'reverse' : ''}" data-slug="${escapeHtml(hall.slug)}">
+                        ${buildPhotoGalleryHtml(hall)}
+                        ${buildTextFieldsHtml(hall)}
+                    </article>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    // 3. Кухня и пиво (2 подраздела)
+    if (kitchen.length > 0) {
+        html += `
+            <div class="showcase-group" id="gallery-kitchen">
+                <div class="showcase-group-header">
+                    <span>Гастрономия и бар</span>
+                    <h3>Кухня и пиво</h3>
+                </div>
+                <div class="kitchen-grid">
+                    ${kitchen.map(item => `
+                        <article class="kitchen-card" data-slug="${escapeHtml(item.slug)}">
+                            ${buildPhotoGalleryHtml(item)}
+                            ${buildTextFieldsHtml(item)}
+                        </article>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    container.innerHTML = html;
+}
+
+// Переключение главной фотографии по клику на миниатюру
+function selectGalleryThumb(thumbBtn) {
+    const mediaBlock = thumbBtn.closest('.showcase-media');
+    if (!mediaBlock) return;
+
+    const mainImg = mediaBlock.querySelector('.showcase-main-photo');
+    const captionEl = mediaBlock.querySelector('.showcase-photo-caption');
+
+    mainImg.src = thumbBtn.dataset.src;
+    mainImg.alt = thumbBtn.dataset.caption || '';
+
+    if (captionEl) {
+        captionEl.textContent = thumbBtn.dataset.caption || '';
+        captionEl.style.display = thumbBtn.dataset.caption ? '' : 'none';
+    }
+
+    mediaBlock.querySelectorAll('.showcase-thumb').forEach(btn => btn.classList.remove('active'));
+    thumbBtn.classList.add('active');
+}
+
+// Управление видео в обзорном блоке
+function toggleOverviewPlay(btn) {
+    const video = document.getElementById('overviewVideo');
+    if (!video) return;
+
+    if (video.paused) {
+        video.play();
+        btn.textContent = 'Пауза';
+    } else {
+        video.pause();
+        btn.textContent = 'Смотреть';
+    }
+}
+
+function toggleOverviewMute(btn) {
+    const video = document.getElementById('overviewVideo');
+    if (!video) return;
+
+    video.muted = !video.muted;
+    btn.textContent = video.muted ? 'Звук: выкл' : 'Звук: вкл';
+}
+
+// Лайтбокс
+function openGalleryLightboxFromCard(wrapEl) {
+    const img = wrapEl.querySelector('.showcase-main-photo');
+    const caption = wrapEl.querySelector('.showcase-photo-caption');
+    const lightbox = document.getElementById('galleryLightbox');
+    if (!img || !lightbox) return;
+
+    document.getElementById('lightboxImg').src = img.src;
+    document.getElementById('lightboxCaption').textContent = caption ? caption.textContent : '';
+    lightbox.classList.add('open');
+}
+
+function closeGalleryLightbox(event) {
+    const lightbox = document.getElementById('galleryLightbox');
+    if (!lightbox) return;
+    if (!event || event.target === lightbox) {
+        lightbox.classList.remove('open');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    fetchGallery();
+});

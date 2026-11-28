@@ -95,3 +95,119 @@ CREATE TABLE IF NOT EXISTS dumps (
     status BOOLEAN DEFAULT false,
     date INTEGER NOT NULL
 );
+
+-- 1. Разделы галереи и витрины (тексты разделены по полям для удобного редактирования)
+CREATE TABLE IF NOT EXISTS gallery_sections (
+    id SERIAL PRIMARY KEY,
+    slug VARCHAR(64) NOT NULL UNIQUE,      -- overview, hall_1, hall_2, kitchen_burgers, kitchen_beer
+    block_type VARCHAR(32) NOT NULL,       -- overview | hall | kitchen
+    subtitle VARCHAR(255) DEFAULT '',      -- Надзаголовок (например: "ЗАЛ №1 • ДО 45 ГОСТЕЙ")
+    title VARCHAR(255) NOT NULL,           -- Заголовок раздела
+    lead_text TEXT DEFAULT '',             -- Первый акцентный абзац
+    body_text TEXT DEFAULT '',             -- Основное описание
+    highlight_text VARCHAR(255) DEFAULT '',-- Выделенная строка-фишка внизу текста
+    video_url VARCHAR(512) DEFAULT '',     -- Видео (заполнено у overview)
+    sort_order INTEGER DEFAULT 0
+);
+
+-- 2. Фотографии внутри каждого раздела
+CREATE TABLE IF NOT EXISTS gallery_images (
+    id SERIAL PRIMARY KEY,
+    section_id INTEGER NOT NULL REFERENCES gallery_sections(id) ON DELETE CASCADE,
+    image_url VARCHAR(512) NOT NULL DEFAULT '/img/dish-placeholder.png',
+    caption VARCHAR(255) DEFAULT '',
+    sort_order INTEGER DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_gallery_sections_order ON gallery_sections (sort_order, id);
+CREATE INDEX IF NOT EXISTS idx_gallery_images_section ON gallery_images (section_id, sort_order, id);
+
+-- Начальное заполнение
+INSERT INTO gallery_sections (slug, block_type, subtitle, title, lead_text, body_text, highlight_text, video_url, sort_order)
+VALUES
+(
+    'overview',
+    'overview',
+    'АТМОСФЕРА БАРА 12.8',
+    'Два зала, честная кухня и правильный хмель',
+    'Пространство на Ленинградском шоссе, где вечер начинается с холодного бокала и заканчивается под живой звук.',
+    'Мы объединили камерность классического паба и комфорт современного лофта. Два разных по настроению зала позволяют выбрать формат под любой вечер — от шумной встречи с друзьями у барной стойки до спокойного ужина компанией.',
+    'Ежедневно с 16:00 до 03:00 • Два зала • Открытая барная стойка',
+    'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    1
+),
+(
+    'hall_1',
+    'hall',
+    'ЗАЛ №1 • ОСНОВНОЙ ЗАЛ',
+    'Барный зал',
+    'Сердце заведения с длинной контактной стойкой, приглушённым тёплым светом и живой атмосферой.',
+    'Здесь удобно следить за работой барменов, пробовать новинки с кранов и собираться на вечерние трансляции и концерты. Массивное дерево, кирпичная кладка и комфортная посадка для пар и больших компаний.',
+    'До 45 гостей • Контактная стойка • Сцена для живой музыки',
+    '',
+    2
+),
+(
+    'hall_2',
+    'hall',
+    'ЗАЛ №2 • КАМЕРНЫЙ ЗАЛ',
+    'Лаунж-зал',
+    'Более спокойное и приватное пространство для душевных разговоров, ужинов и праздников.',
+    'Мягкие диваны, зонированное освещение и отдельный музыкальный фон. Идеальный вариант, если хочется отдохнуть своей компанией, отметить день рождения или провести неформальную встречу без лишней суеты.',
+    'До 25 гостей • Мягкие зоны • Возможна бронь под закрытые мероприятия',
+    '',
+    3
+),
+(
+    'kitchen_burgers',
+    'kitchen',
+    'КУХНЯ • ФИРМЕННЫЕ БУРГЕРЫ',
+    'Сочные бургеры на огне',
+    'Мраморная говядина, свежие бриоши и авторские соусы собственного приготовления.',
+    'Мы готовим котлеты нужной прожарки на гриле, не экономим на сыре и подбираем сочетания так, чтобы каждый бургер идеально раскрывался в паре с крафтовым пивом или коктейлем.',
+    '100% говядина • Свежая выпечка • Подача с хрустящим картофелем',
+    '',
+    4
+),
+(
+    'kitchen_beer',
+    'kitchen',
+    'БАР • КРАНЫ И БУТЫЛКИ',
+    'Крафтовое и классическое пиво',
+    'От хрустящего немецкого лагера и плотного стаута до ароматных IPA от лучших пивоварен.',
+    'Линейка на кранах регулярно обновляется, а бармены всегда помогут подобрать сорт под настроение и блюдо — будь то классический бургер, острые закуски или фирменный плов.',
+    'Более 15 сортов на кранах • Охлаждённые бокалы • Дегустационные сеты',
+    '',
+    5
+);
+
+INSERT INTO gallery_images (section_id, image_url, caption, sort_order)
+SELECT id, '/img/dish-placeholder.png', 'Бар 12.8 — общий вид', 1 FROM gallery_sections WHERE slug = 'overview';
+
+INSERT INTO gallery_images (section_id, image_url, caption, sort_order)
+SELECT id, '/img/dish-placeholder.png', 'Основной зал — барная стойка', 1 FROM gallery_sections WHERE slug = 'hall_1'
+UNION ALL
+SELECT id, '/img/dish-placeholder.png', 'Основной зал — вечерний свет', 2 FROM gallery_sections WHERE slug = 'hall_1'
+UNION ALL
+SELECT id, '/img/dish-placeholder.png', 'Основной зал — посадочные зоны', 3 FROM gallery_sections WHERE slug = 'hall_1';
+
+INSERT INTO gallery_images (section_id, image_url, caption, sort_order)
+SELECT id, '/img/dish-placeholder.png', 'Лаунж-зал — мягкие диваны', 1 FROM gallery_sections WHERE slug = 'hall_2'
+UNION ALL
+SELECT id, '/img/dish-placeholder.png', 'Лаунж-зал — зона для компаний', 2 FROM gallery_sections WHERE slug = 'hall_2'
+UNION ALL
+SELECT id, '/img/dish-placeholder.png', 'Лаунж-зал — детали интерьера', 3 FROM gallery_sections WHERE slug = 'hall_2';
+
+INSERT INTO gallery_images (section_id, image_url, caption, sort_order)
+SELECT id, '/img/dish-placeholder.png', 'Фирменный бургер 12.8', 1 FROM gallery_sections WHERE slug = 'kitchen_burgers'
+UNION ALL
+SELECT id, '/img/dish-placeholder.png', 'Подача с картофелем и соусами', 2 FROM gallery_sections WHERE slug = 'kitchen_burgers'
+UNION ALL
+SELECT id, '/img/dish-placeholder.png', 'Открытый гриль на кухне', 3 FROM gallery_sections WHERE slug = 'kitchen_burgers';
+
+INSERT INTO gallery_images (section_id, image_url, caption, sort_order)
+SELECT id, '/img/dish-placeholder.png', 'Линейка кранов бара', 1 FROM gallery_sections WHERE slug = 'kitchen_beer'
+UNION ALL
+SELECT id, '/img/dish-placeholder.png', 'Крафтовые новинки недели', 2 FROM gallery_sections WHERE slug = 'kitchen_beer'
+UNION ALL
+SELECT id, '/img/dish-placeholder.png', 'Дегустационный сет', 3 FROM gallery_sections WHERE slug = 'kitchen_beer';

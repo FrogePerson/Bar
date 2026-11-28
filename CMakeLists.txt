@@ -19,6 +19,8 @@ add_executable(${PROJECT_NAME}
     CommentController.cpp
     DumpController.cpp
     DumpRepository.cpp
+    GalleryController.cpp
+    GalleryRepository.cpp
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Drogon::Drogon)

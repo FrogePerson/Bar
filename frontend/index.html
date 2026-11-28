@@ -119,14 +119,25 @@
     <section class="section" id="gallery">
         <div class="container">
             <div class="section-header">
-                <h2>Интерьер & Атмосфера</h2>
+                <h2>Интерьер & Кухня</h2>
                 <div class="divider"></div>
+                <div class="gallery-nav">
+                    <a href="#gallery-overview" class="gallery-nav-link">О пространстве</a>
+                    <a href="#gallery-halls" class="gallery-nav-link">Наши залы</a>
+                    <a href="#gallery-kitchen" class="gallery-nav-link">Кухня и пиво</a>
+                </div>
             </div>
-            <div class="grid-gallery" id="gallery-container">
-                <p class="loading">Загрузка фотографий...</p>
+            <div class="gallery-showcase" id="gallery-container">
+                <p class="loading">Загрузка галереи...</p>
             </div>
         </div>
     </section>
+
+    <div class="gallery-lightbox" id="galleryLightbox" onclick="closeGalleryLightbox(event)">
+        <button type="button" class="lightbox-close" onclick="closeGalleryLightbox()" aria-label="Закрыть">&times;</button>
+        <img id="lightboxImg" src="" alt="">
+        <div id="lightboxCaption" class="lightbox-caption"></div>
+    </div>
 
     <div class="poll-widget" data-place="main01">
         <p class="loading">Загрузка опроса...</p>
