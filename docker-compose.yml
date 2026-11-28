@@ -27,8 +27,16 @@ services:
     image: ghcr.io/frogeperson/bar-backend:latest
     networks:
       - bar-net
+    environment:
+      - TZ=Europe/Moscow
+      - PGHOST=db
+      - PGPORT=5432
+      - PGUSER=app_user
+      - PGPASSWORD=local_password
+      - PGDATABASE=bar_db
     volumes:
-      - ./frontend/img:/app/img 
+      - ./frontend/img:/app/img
+      - ./backups:/app/backups
     depends_on:
       - db
     entrypoint: /bin/sh -c "sleep 10 && ./bar_backend"

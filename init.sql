@@ -87,3 +87,11 @@ INSERT INTO comments (box_id, name, txt, commentator_id)
 VALUES
     (1, 'Алексей', 'Отличные бургеры и уютная атмосфера, обязательно зайдем еще!', 'seed-user-1'),
     (1, 'Мария', 'Отличная жэба на главной странице!', 'seed-user-2');
+
+
+CREATE TABLE IF NOT EXISTS dumps (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL UNIQUE,
+    status BOOLEAN DEFAULT false,
+    date INTEGER NOT NULL
+);

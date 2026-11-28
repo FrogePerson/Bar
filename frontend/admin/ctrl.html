@@ -1,0 +1,497 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Управление сервером</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111;
+            color: #fff;
+            padding: 20px;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            color: #c8a97e;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        h2, h3 {
+            color: #c8a97e;
+            text-align: center;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+
+        h3 {
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+
+        .section-block {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 18px;
+        }
+
+        .section-title {
+            color: #aaa;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0 0 12px 0;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #222;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+            button:hover:not(:disabled) {
+                border-color: #c8a97e;
+            }
+
+            button:active:not(:disabled) {
+                transform: scale(0.98);
+            }
+
+            button:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
+            button.primary {
+                background: #c8a97e;
+                color: #000;
+                border-color: #c8a97e;
+            }
+
+            button.danger {
+                background: #2a1616;
+                border-color: #a33;
+                color: #ff8a80;
+            }
+
+                button.danger:hover:not(:disabled) {
+                    background: #3a1a1a;
+                    border-color: #f44336;
+                }
+
+            button.cancel {
+                background: #333;
+                border-color: #555;
+                color: #fff;
+            }
+
+        /* Панель действий для выбранного дампа */
+        #dumpActions {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #333;
+        }
+
+        .selected-info {
+            background: #222;
+            border: 1px solid #c8a97e;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #aaa;
+            word-break: break-all;
+        }
+
+            .selected-info strong {
+                display: block;
+                margin-top: 4px;
+                font-family: monospace;
+                font-size: 14px;
+                color: #c8a97e;
+            }
+
+        #status {
+            margin: 15px 0;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        /* Сетка карточек дампов (по образцу редактора меню) */
+        #dumps-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px;
+        }
+
+        .dump-card {
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            box-sizing: border-box;
+        }
+
+            .dump-card:hover {
+                border-color: #c8a97e;
+            }
+
+            .dump-card.selected {
+                background: rgba(200, 169, 126, 0.16);
+                border-color: #c8a97e;
+            }
+
+        .dump-name {
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: bold;
+            color: #fff;
+            word-break: break-all;
+        }
+
+        .dump-card.selected .dump-name {
+            color: #c8a97e;
+        }
+
+        .dump-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .dump-badge {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+            border: 1px solid #4caf50;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .dumps-empty {
+            grid-column: 1 / -1;
+            color: #888;
+            font-size: 14px;
+            text-align: center;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">&larr; Назад в меню</a>
+        <h2>Управление сервером</h2>
+
+        <!-- Сервисы и хранилище -->
+        <div class="section-block">
+            <div class="section-title">Сервисы и хранилище</div>
+            <div class="btn-group">
+                <button type="button" id="restartBackendBtn">Перезагрузка бэкенда</button>
+                <button type="button" id="restartStackBtn" class="danger">Перезагрузка всего стека</button>
+                <button type="button" id="cleanupImagesBtn">Провести очистку картинок</button>
+            </div>
+        </div>
+
+        <!-- Управление дампами БД -->
+        <div class="section-block" id="dumpControlBlock">
+            <div class="section-title">База данных</div>
+            <div class="btn-group">
+                <button type="button" id="createDumpBtn" class="primary">Создать дамп БД</button>
+            </div>
+
+            <!-- Появляется при клике на дамп из списка ниже -->
+            <div id="dumpActions">
+                <div class="selected-info">
+                    Выбранный дамп:
+                    <strong id="selectedDumpName"></strong>
+                </div>
+                <div class="btn-group">
+                    <div class="btn-row">
+                        <button type="button" id="applyDumpBtn" class="primary" style="flex: 1;">Применить</button>
+                        <button type="button" id="deleteDumpBtn" class="danger" style="flex: 1;">Удалить</button>
+                    </div>
+                    <button type="button" id="cancelSelectBtn" class="cancel">Отменить выбор</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="status"></div>
+
+        <h3>Доступные дампы</h3>
+        <div id="dumps-container">
+            <p class="dumps-empty">Загрузка дампов...</p>
+        </div>
+    </div>
+
+    <script>
+        const statusBlock = document.getElementById('status');
+        const dumpsContainer = document.getElementById('dumps-container');
+        const dumpActions = document.getElementById('dumpActions');
+        const selectedDumpName = document.getElementById('selectedDumpName');
+        const dumpControlBlock = document.getElementById('dumpControlBlock');
+
+        let currentDumps = [];
+        let selectedDump = null;
+
+        function setStatus(text, color = '#fff') {
+            statusBlock.style.color = color;
+            statusBlock.textContent = text;
+        }
+
+        function setAllButtonsDisabled(state) {
+            document.querySelectorAll('button').forEach(btn => {
+                btn.disabled = state;
+            });
+        }
+
+        // Форматирует число YYYYMMDD в DD.MM.YYYY для отображения на карточке
+        function formatDumpDate(dateInt) {
+            const s = String(dateInt || '');
+            if (s.length === 8) {
+                return `${s.slice(6, 8)}.${s.slice(4, 6)}.${s.slice(0, 4)}`;
+            }
+            return s;
+        }
+
+        // Общая отправка запросов на сервер
+        async function sendControlRequest(url, options = {}, { expectDrop = false, successMsg = 'Выполнено!' } = {}) {
+            setAllButtonsDisabled(true);
+            setStatus('Выполнение...', '#fff');
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    ...options
+                });
+
+                if (response.ok) {
+                    const contentType = response.headers.get('content-type') || '';
+                    const text = contentType.includes('application/json') ? '' : await response.text();
+                    setStatus(text || successMsg, '#4caf50');
+                    return true;
+                } else {
+                    setStatus(`Ошибка сервера: ${response.status}`, '#f44336');
+                    return false;
+                }
+            } catch (err) {
+                if (expectDrop) {
+                    setStatus('Команда отправлена, сервер перезагружается...', '#c8a97e');
+                    return true;
+                }
+                setStatus('Ошибка сети', '#f44336');
+                return false;
+            } finally {
+                setAllButtonsDisabled(false);
+            }
+        }
+
+        // Загрузка списка дампов из БД: GET /api/admin/dumps
+        async function loadDumpsList() {
+            dumpsContainer.innerHTML = '<p class="dumps-empty">Загрузка дампов...</p>';
+
+            try {
+                const response = await fetch('/api/admin/dumps');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                currentDumps = await response.json();
+                renderDumps(currentDumps);
+            } catch (err) {
+                console.warn('Не удалось загрузить дампы:', err);
+                dumpsContainer.innerHTML = '<p class="dumps-empty" style="color: #f44336;">Ошибка загрузки списка дампов.</p>';
+            }
+        }
+
+        // Отрисовка карточек дампов
+        function renderDumps(dumps) {
+            dumpsContainer.innerHTML = '';
+
+            if (!Array.isArray(dumps) || dumps.length === 0) {
+                dumpsContainer.innerHTML = '<p class="dumps-empty">Доступных дампов нет.</p>';
+                return;
+            }
+
+            dumps.forEach(dump => {
+                const card = document.createElement('div');
+                card.className = 'dump-card';
+                card.dataset.id = dump.id;
+
+                if (selectedDump && selectedDump.id === dump.id) {
+                    card.classList.add('selected');
+                }
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'dump-name';
+                nameEl.textContent = dump.name;
+
+                const metaEl = document.createElement('div');
+                metaEl.className = 'dump-meta';
+
+                const dateEl = document.createElement('span');
+                dateEl.textContent = dump.date ? `Дата: ${formatDumpDate(dump.date)}` : '';
+                metaEl.appendChild(dateEl);
+
+                if (dump.status === true) {
+                    const badge = document.createElement('span');
+                    badge.className = 'dump-badge';
+                    badge.textContent = 'Активный';
+                    metaEl.appendChild(badge);
+                }
+
+                card.appendChild(nameEl);
+                card.appendChild(metaEl);
+
+                card.addEventListener('click', () => selectDump(dump, card));
+                dumpsContainer.appendChild(card);
+            });
+        }
+
+        // Выбор дампа (аналог fillFormForEdit в menu.html)
+        function selectDump(dump, cardEl) {
+            selectedDump = dump;
+
+            dumpsContainer.querySelectorAll('.dump-card').forEach(el => el.classList.remove('selected'));
+            cardEl.classList.add('selected');
+
+            selectedDumpName.textContent = dump.name;
+            dumpActions.style.display = 'block';
+
+            dumpControlBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Сброс выбора (аналог resetFormToCreate в menu.html)
+        function resetDumpSelection() {
+            selectedDump = null;
+            dumpsContainer.querySelectorAll('.dump-card').forEach(el => el.classList.remove('selected'));
+            dumpActions.style.display = 'none';
+            selectedDumpName.textContent = '';
+        }
+
+        document.getElementById('cancelSelectBtn').addEventListener('click', () => {
+            resetDumpSelection();
+            setStatus('');
+        });
+
+        // === ОБРАБОТЧИКИ ДАМПОВ ===
+
+        // Создать новый дамп
+        document.getElementById('createDumpBtn').addEventListener('click', async () => {
+            const ok = await sendControlRequest('/api/admin/makeDump', {}, {
+                successMsg: 'Дамп БД успешно создан!'
+            });
+            if (ok) {
+                resetDumpSelection();
+                loadDumpsList();
+            }
+        });
+
+        // Применить выбранный дамп
+        document.getElementById('applyDumpBtn').addEventListener('click', async () => {
+            if (!selectedDump) return;
+            if (!confirm(`Применить дамп "${selectedDump.name}"? Текущие несохранённые данные БД будут перезаписаны.`)) return;
+
+            const dumpName = selectedDump.name;
+            const ok = await sendControlRequest('/api/admin/applydump', {
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: selectedDump.id, name: selectedDump.name })
+            }, {
+                successMsg: `Дамп ${dumpName} применён!`
+            });
+
+            if (ok) {
+                resetDumpSelection();
+                loadDumpsList();
+            }
+        });
+
+        // Удалить выбранный дамп
+        document.getElementById('deleteDumpBtn').addEventListener('click', async () => {
+            if (!selectedDump) return;
+            if (!confirm(`Удалить дамп "${selectedDump.name}" с сервера?`)) return;
+
+            const dumpName = selectedDump.name;
+            const ok = await sendControlRequest(`/api/admin/dumps?id=${encodeURIComponent(selectedDump.id)}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: selectedDump.id, name: selectedDump.name })
+            }, {
+                successMsg: `Дамп ${dumpName} удалён!`
+            });
+
+            if (ok) {
+                resetDumpSelection();
+                loadDumpsList();
+            }
+        });
+
+        // === ОБРАБОТЧИКИ СЕРВЕРА И КАРТИНОК ===
+
+        document.getElementById('restartBackendBtn').addEventListener('click', () => {
+            if (!confirm('Перезагрузить контейнер бэкенда?')) return;
+            sendControlRequest('/api/admin/server/restart-backend', {}, {
+                expectDrop: true,
+                successMsg: 'Бэкенд отправлен на перезагрузку'
+            });
+        });
+
+        document.getElementById('restartStackBtn').addEventListener('click', () => {
+            if (!confirm('Перезагрузить ВЕСЬ стек? Сайт будет недоступен несколько секунд.')) return;
+            sendControlRequest('/api/admin/server/restart-stack', {}, {
+                expectDrop: true,
+                successMsg: 'Стек отправлен на перезагрузку'
+            });
+        });
+
+        document.getElementById('cleanupImagesBtn').addEventListener('click', () => {
+            if (!confirm('Удалить неиспользуемые картинки из /img/?')) return;
+            sendControlRequest('/api/admin/images/cleanup', {}, {
+                successMsg: 'Очистка картинок завершена!'
+            });
+        });
+
+        // Загружаем дампы сразу при открытии страницы
+        window.addEventListener('DOMContentLoaded', loadDumpsList);
+    </script>
+</body>
+</html>
