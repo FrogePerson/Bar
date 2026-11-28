@@ -118,7 +118,6 @@
                 color: #fff;
             }
 
-        /* Панель действий для выбранного дампа */
         #dumpActions {
             display: none;
             margin-top: 15px;
@@ -153,7 +152,6 @@
             min-height: 20px;
         }
 
-        /* Сетка карточек дампов (по образцу редактора меню) */
         #dumps-container {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -224,7 +222,6 @@
         <a href="index.html" class="back-link">&larr; Назад в меню</a>
         <h2>Управление сервером</h2>
 
-        <!-- Сервисы и хранилище -->
         <div class="section-block">
             <div class="section-title">Сервисы и хранилище</div>
             <div class="btn-group">
@@ -234,14 +231,12 @@
             </div>
         </div>
 
-        <!-- Управление дампами БД -->
         <div class="section-block" id="dumpControlBlock">
             <div class="section-title">База данных</div>
             <div class="btn-group">
                 <button type="button" id="createDumpBtn" class="primary">Создать дамп БД</button>
             </div>
 
-            <!-- Появляется при клике на дамп из списка ниже -->
             <div id="dumpActions">
                 <div class="selected-info">
                     Выбранный дамп:
@@ -286,7 +281,6 @@
             });
         }
 
-        // Форматирует число YYYYMMDD в DD.MM.YYYY для отображения на карточке
         function formatDumpDate(dateInt) {
             const s = String(dateInt || '');
             if (s.length === 8) {
@@ -295,7 +289,6 @@
             return s;
         }
 
-        // Общая отправка запросов на сервер
         async function sendControlRequest(url, options = {}, { expectDrop = false, successMsg = 'Выполнено!' } = {}) {
             setAllButtonsDisabled(true);
             setStatus('Выполнение...', '#fff');
@@ -327,7 +320,6 @@
             }
         }
 
-        // Загрузка списка дампов из БД: GET /api/admin/dumps
         async function loadDumpsList() {
             dumpsContainer.innerHTML = '<p class="dumps-empty">Загрузка дампов...</p>';
 
@@ -343,7 +335,6 @@
             }
         }
 
-        // Отрисовка карточек дампов
         function renderDumps(dumps) {
             dumpsContainer.innerHTML = '';
 
@@ -387,7 +378,6 @@
             });
         }
 
-        // Выбор дампа (аналог fillFormForEdit в menu.html)
         function selectDump(dump, cardEl) {
             selectedDump = dump;
 
@@ -400,7 +390,6 @@
             dumpControlBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
-        // Сброс выбора (аналог resetFormToCreate в menu.html)
         function resetDumpSelection() {
             selectedDump = null;
             dumpsContainer.querySelectorAll('.dump-card').forEach(el => el.classList.remove('selected'));
@@ -413,9 +402,7 @@
             setStatus('');
         });
 
-        // === ОБРАБОТЧИКИ ДАМПОВ ===
 
-        // Создать новый дамп
         document.getElementById('createDumpBtn').addEventListener('click', async () => {
             const ok = await sendControlRequest('/api/admin/makeDump', {}, {
                 successMsg: 'Дамп БД успешно создан!'
@@ -426,7 +413,6 @@
             }
         });
 
-        // Применить выбранный дамп
         document.getElementById('applyDumpBtn').addEventListener('click', async () => {
             if (!selectedDump) return;
             if (!confirm(`Применить дамп "${selectedDump.name}"? Текущие несохранённые данные БД будут перезаписаны.`)) return;
@@ -445,7 +431,6 @@
             }
         });
 
-        // Удалить выбранный дамп
         document.getElementById('deleteDumpBtn').addEventListener('click', async () => {
             if (!selectedDump) return;
             if (!confirm(`Удалить дамп "${selectedDump.name}" с сервера?`)) return;
@@ -465,7 +450,6 @@
             }
         });
 
-        // === ОБРАБОТЧИКИ СЕРВЕРА И КАРТИНОК ===
 
         document.getElementById('restartBackendBtn').addEventListener('click', () => {
             if (!confirm('Перезагрузить контейнер бэкенда?')) return;
@@ -490,7 +474,6 @@
             });
         });
 
-        // Загружаем дампы сразу при открытии страницы
         window.addEventListener('DOMContentLoaded', loadDumpsList);
     </script>
 </body>

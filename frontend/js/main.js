@@ -537,7 +537,6 @@ function renderGallery(sections) {
 
     let html = '';
 
-    // 1. Обобщающий блок с видео
     if (overview) {
         const posterUrl = (overview.images && overview.images[0] && overview.images[0].imageUrl)
             ? escapeHtml(overview.images[0].imageUrl)
@@ -577,7 +576,6 @@ function renderGallery(sections) {
         `;
     }
 
-    // 2. Два зала (чередуем фото слева/справа)
     if (halls.length > 0) {
         html += `
             <div class="showcase-group" id="gallery-halls">
@@ -618,7 +616,6 @@ function renderGallery(sections) {
     container.innerHTML = html;
 }
 
-// Переключение главной фотографии по клику на миниатюру
 function selectGalleryThumb(thumbBtn) {
     const mediaBlock = thumbBtn.closest('.showcase-media');
     if (!mediaBlock) return;
@@ -638,7 +635,6 @@ function selectGalleryThumb(thumbBtn) {
     thumbBtn.classList.add('active');
 }
 
-// Управление видео в обзорном блоке
 function toggleOverviewPlay(btn) {
     const video = document.getElementById('overviewVideo');
     if (!video) return;
@@ -660,7 +656,6 @@ function toggleOverviewMute(btn) {
     btn.textContent = video.muted ? 'Звук: выкл' : 'Звук: вкл';
 }
 
-// Лайтбокс
 function openGalleryLightboxFromCard(wrapEl) {
     const img = wrapEl.querySelector('.showcase-main-photo');
     const caption = wrapEl.querySelector('.showcase-photo-caption');

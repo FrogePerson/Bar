@@ -50,7 +50,6 @@
             box-sizing: border-box;
         }
 
-        /* Выделяем самую частую кнопку золотистым цветом */
         .admin-btn.primary {
             background: #c8a97e;
             color: #000;
@@ -67,7 +66,6 @@
             position: relative;
         }
 
-        /* Метка для кнопок, которые пока не работают */
         .admin-btn.disabled::after {
             content: "(в разработке)";
             display: block;
@@ -83,10 +81,8 @@
     <h2>Панель управления</h2>
 
     <div class="menu-grid">
-        <!-- Ведет на файл редактирования меню (твой старый код) -->
         <a href="menu.html" class="admin-btn primary">Редактирование меню</a>
 
-        <!-- Заглушки, которые пока ведут на текущую страницу (или никуда) -->
         <a href="#" class="admin-btn disabled">Редактирование событий</a>
         <a href="#" class="admin-btn disabled">Редактирование галереи</a>
         <a href="ctrl.html" class="admin-btn">Управление сервером</a>

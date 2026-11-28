@@ -56,7 +56,6 @@
             font-weight: bold;
         }
 
-        /* === СТИЛИ ФИЛЬТРАЦИИ === */
         .menu-tabs {
             display: flex;
             gap: 10px;
@@ -66,7 +65,7 @@
         }
 
         .tab-btn {
-            width: auto; /* Отменяет 100% ширину из глобального button */
+            width: auto;
             padding: 10px 15px;
             background: #222;
             border: 1px solid #444;
@@ -75,7 +74,7 @@
             cursor: pointer;
             transition: 0.2s;
             font-size: 14px;
-            margin-top: 0; /* Отменяет отступ из глобального button */
+            margin-top: 0;
         }
 
             .tab-btn.active {
@@ -85,7 +84,6 @@
                 border-color: #c8a97e;
             }
 
-        /* === НОВЫЕ СТИЛИ ДЛЯ СЕТКИ И КАРТОЧЕК МЕНЮ === */
         #admin-menu-container {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -193,7 +191,7 @@
                 try {
                     const response = await fetch('/api/admin/addDish', {
                         method: 'POST',
-                        body: formData // Браузер сам подставит нужные multipart заголовки
+                        body: formData
                     });
 
                     if (response.ok) {
@@ -211,7 +209,6 @@
                 }
             });
 
-            // === ЛОГИКА ОТОБРАЖЕНИЯ МЕНЮ И ВЫБОРА КАРТОЧКИ ===
 
             let currentAdminDishes = [];
 
@@ -228,7 +225,6 @@
                 }
             }
 
-            // Отрисовка карточек в админке
             function renderAdminMenu(dishes) {
                 const container = document.getElementById('admin-menu-container');
                 if (!dishes || dishes.length === 0) {
@@ -315,9 +311,7 @@
 
             document.getElementById('cancelEditBtn').addEventListener('click', resetFormToCreate);
 
-            // === ЛОГИКА ОТПРАВКИ ЗАПРОСОВ ===
 
-            // Вспомогательная функция для отправки
             async function sendAdminRequest(url, method, formData) {
                 const statusBlock = document.getElementById('status');
                 statusBlock.style.color = '#fff';
@@ -329,7 +323,7 @@
                         statusBlock.style.color = '#4caf50';
                         statusBlock.innerText = 'Успешно!';
                         resetFormToCreate();
-                        fetchAdminMenu(); // Перезагружаем список
+                        fetchAdminMenu();
                     } else {
                         statusBlock.style.color = '#f44336';
                         statusBlock.innerText = 'Ошибка сервера: ' + response.status;
@@ -340,20 +334,15 @@
                 }
             }
 
-            // Обработчик кнопки "Изменить"
             document.getElementById('updateBtn').addEventListener('click', () => {
                 const form = document.getElementById('dishForm');
 
-                // Временно отключаем required у картинки перед проверкой валидации, 
-                // так как при обновлении картинка не обязательна
                 const imageInput = form.querySelector('input[name="image"]');
                 const wasRequired = imageInput.required;
                 imageInput.required = false;
 
-                // Теперь проверяем остальные поля (название, цена и тд)
                 const isValid = form.reportValidity();
 
-                // Возвращаем как было
                 imageInput.required = wasRequired;
 
                 if (!isValid) return;
@@ -362,7 +351,6 @@
                 sendAdminRequest('/api/admin/changeDish', 'POST', formData);
             });
 
-            // Обработчик кнопки "Удалить"
             document.getElementById('deleteBtn').addEventListener('click', () => {
                 if (!confirm('Вы уверены, что хотите удалить это блюдо?')) return;
 
@@ -370,14 +358,12 @@
                 const formData = new FormData();
                 formData.append('id', dishId);
 
-                // Вызов твоего будущего бэкенд метода deleteDish
                 sendAdminRequest('/api/admin/deleteDish', 'POST', formData);
             });
 
             document.getElementById('copyBtn').addEventListener('click', () => {
                 const form = document.getElementById('dishForm');
 
-                // Проверяем, выбрана ли картинка (обязательно для нового блюда)
                 if (form.image.files.length === 0) {
                     alert('Чтобы добавить это как новое блюдо, необходимо выбрать картинку!');
                     return;
@@ -386,7 +372,6 @@
                 if (!form.reportValidity()) return;
 
                 const formData = new FormData(form);
-                // Отправляем на существующий метод добавления, игнорируя старый ID
                 sendAdminRequest('/api/admin/addDish', 'POST', formData);
             });
 
