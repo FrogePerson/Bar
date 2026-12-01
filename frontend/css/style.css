@@ -1081,4 +1081,15 @@ h1, h2, h3, .logo {
         width: 60px;
         height: 60px;
     }
+    .nav-links {
+        display: none;
+    }
+
+    .hero h1 {
+        font-size: 2rem;
+    }
+
+    .hero-actions {
+        display: none;
+    }
 }

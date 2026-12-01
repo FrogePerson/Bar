@@ -147,25 +147,77 @@ async function fetchEvents() {
 
 
 // ---------------------------------------------------
-// ЛОГИКА СТРЕЛОК ДЛЯ АФИШИ
+// ЛОГИКА СТРЕЛОК И АВТОПРОКРУТКИ ДЛЯ АФИШИ
 // ---------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('events-container');
     const prevBtn = document.getElementById('events-prev');
     const nextBtn = document.getElementById('events-next');
 
-    if (container && prevBtn && nextBtn) {
-        // Прокрутка влево
-        prevBtn.addEventListener('click', () => {
-            // Прокручиваем на 90% ширины контейнера (ширина одного слайда)
-            container.scrollBy({ left: -container.clientWidth * 0.9, behavior: 'smooth' });
-        });
+    if (!container) return;
 
-        // Прокрутка вправо
-        nextBtn.addEventListener('click', () => {
+    const AUTOPLAY_DELAY = 4000;
+    let autoplayTimer = null;
+
+    function scrollNext() {
+        if (container.scrollWidth <= container.clientWidth + 5) return;
+
+        const isAtEnd = container.scrollLeft + container.clientWidth >= container.scrollWidth - 10;
+        if (isAtEnd) {
+            container.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
             container.scrollBy({ left: container.clientWidth * 0.9, behavior: 'smooth' });
+        }
+    }
+
+    function scrollPrev() {
+        if (container.scrollWidth <= container.clientWidth + 5) return;
+
+        if (container.scrollLeft <= 10) {
+            container.scrollTo({ left: container.scrollWidth, behavior: 'smooth' });
+        } else {
+            container.scrollBy({ left: -container.clientWidth * 0.9, behavior: 'smooth' });
+        }
+    }
+
+    function startAutoplay() {
+        stopAutoplay();
+        autoplayTimer = setInterval(scrollNext, AUTOPLAY_DELAY);
+    }
+
+    function stopAutoplay() {
+        if (autoplayTimer) {
+            clearInterval(autoplayTimer);
+            autoplayTimer = null;
+        }
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+            scrollPrev();
+            startAutoplay();
         });
     }
+
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            scrollNext();
+            startAutoplay();
+        });
+    }
+
+    const wrapper = container.closest('.events-slider-wrapper') || container;
+    wrapper.addEventListener('mouseenter', stopAutoplay);
+    wrapper.addEventListener('mouseleave', startAutoplay);
+    container.addEventListener('touchstart', stopAutoplay, { passive: true });
+    container.addEventListener('touchend', startAutoplay, { passive: true });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopAutoplay();
+        else startAutoplay();
+    });
+
+    startAutoplay();
 });
 
 

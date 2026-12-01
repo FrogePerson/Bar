@@ -96,7 +96,6 @@ CREATE TABLE IF NOT EXISTS dumps (
     date INTEGER NOT NULL
 );
 
--- 1. Разделы галереи и витрины (тексты разделены по полям для удобного редактирования)
 CREATE TABLE IF NOT EXISTS gallery_sections (
     id SERIAL PRIMARY KEY,
     slug VARCHAR(64) NOT NULL UNIQUE,      -- overview, hall_1, hall_2, kitchen_burgers, kitchen_beer
@@ -110,7 +109,6 @@ CREATE TABLE IF NOT EXISTS gallery_sections (
     sort_order INTEGER DEFAULT 0
 );
 
--- 2. Фотографии внутри каждого раздела
 CREATE TABLE IF NOT EXISTS gallery_images (
     id SERIAL PRIMARY KEY,
     section_id INTEGER NOT NULL REFERENCES gallery_sections(id) ON DELETE CASCADE,
