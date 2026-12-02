@@ -118,6 +118,63 @@
                 color: #fff;
             }
 
+        .sub-panel {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #333;
+        }
+
+        .sub-panel-title {
+            font-size: 13px;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+
+        .server-dumps-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .server-dump-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .server-dump-name {
+            font-family: monospace;
+            font-size: 13px;
+            color: #eee;
+            word-break: break-all;
+        }
+
+        .btn-small {
+            width: auto;
+            padding: 8px 14px;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
         #dumpActions {
             display: none;
             margin-top: 15px;
@@ -235,6 +292,27 @@
             <div class="section-title">База данных</div>
             <div class="btn-group">
                 <button type="button" id="createDumpBtn" class="primary">Создать дамп БД</button>
+                <div class="btn-row">
+                    <button type="button" id="toggleServerDumpsBtn" style="flex: 1;">Найти на сервере</button>
+                    <button type="button" id="toggleUploadDumpBtn" style="flex: 1;">Загрузить с ПК</button>
+                </div>
+            </div>
+
+            <!-- Панель неимпортированных дампов с сервера -->
+            <div id="serverDumpsPanel" class="sub-panel">
+                <div class="sub-panel-title">Файлы на сервере, которых нет в БД:</div>
+                <div id="serverDumpsList" class="server-dumps-list">
+                    <p class="dumps-empty">Поиск...</p>
+                </div>
+            </div>
+
+            <!-- Панель загрузки дампа из браузера -->
+            <div id="uploadDumpPanel" class="sub-panel">
+                <div class="sub-panel-title">Загрузка файла дампа (.sql):</div>
+                <form id="uploadDumpForm">
+                    <input type="file" id="dumpFileInput" name="dump" accept=".sql" class="file-input" required>
+                    <button type="submit" class="primary">Загрузить в доступные</button>
+                </form>
             </div>
 
             <div id="dumpActions">
@@ -247,6 +325,7 @@
                         <button type="button" id="applyDumpBtn" class="primary" style="flex: 1;">Применить</button>
                         <button type="button" id="deleteDumpBtn" class="danger" style="flex: 1;">Удалить</button>
                     </div>
+                    <button type="button" id="downloadDumpBtn">Скачать на ПК</button>
                     <button type="button" id="cancelSelectBtn" class="cancel">Отменить выбор</button>
                 </div>
             </div>
@@ -266,6 +345,10 @@
         const dumpActions = document.getElementById('dumpActions');
         const selectedDumpName = document.getElementById('selectedDumpName');
         const dumpControlBlock = document.getElementById('dumpControlBlock');
+        const serverDumpsPanel = document.getElementById('serverDumpsPanel');
+        const serverDumpsList = document.getElementById('serverDumpsList');
+        const uploadDumpPanel = document.getElementById('uploadDumpPanel');
+        const uploadDumpForm = document.getElementById('uploadDumpForm');
 
         let currentDumps = [];
         let selectedDump = null;
@@ -305,7 +388,8 @@
                     setStatus(text || successMsg, '#4caf50');
                     return true;
                 } else {
-                    setStatus(`Ошибка сервера: ${response.status}`, '#f44336');
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
                     return false;
                 }
             } catch (err) {
@@ -397,11 +481,110 @@
             selectedDumpName.textContent = '';
         }
 
+        // === ПОИСК И РЕГИСТРАЦИЯ ДАМПОВ С СЕРВЕРА ===
+
+        async function loadServerDumps() {
+            serverDumpsList.innerHTML = '<p class="dumps-empty">Сканирование папки...</p>';
+
+            try {
+                const response = await fetch('/api/admin/getFromServer');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const files = await response.json();
+                serverDumpsList.innerHTML = '';
+
+                if (!Array.isArray(files) || files.length === 0) {
+                    serverDumpsList.innerHTML = '<p class="dumps-empty">Новых файлов на сервере не найдено.</p>';
+                    return;
+                }
+
+                files.forEach(fileName => {
+                    const row = document.createElement('div');
+                    row.className = 'server-dump-row';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'server-dump-name';
+                    nameEl.textContent = fileName;
+
+                    const addBtn = document.createElement('button');
+                    addBtn.type = 'button';
+                    addBtn.className = 'primary btn-small';
+                    addBtn.textContent = 'Добавить';
+                    addBtn.addEventListener('click', async () => {
+                        const ok = await sendControlRequest('/api/admin/loadFromServer', {
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: fileName })
+                        }, {
+                            successMsg: `Дамп ${fileName} добавлен в доступные!`
+                        });
+
+                        if (ok) {
+                            loadServerDumps();
+                            loadDumpsList();
+                        }
+                    });
+
+                    row.appendChild(nameEl);
+                    row.appendChild(addBtn);
+                    serverDumpsList.appendChild(row);
+                });
+            } catch (err) {
+                serverDumpsList.innerHTML = '<p class="dumps-empty" style="color: #f44336;">Не удалось получить список файлов с сервера.</p>';
+            }
+        }
+
+        document.getElementById('toggleServerDumpsBtn').addEventListener('click', () => {
+            const isOpen = serverDumpsPanel.style.display === 'block';
+            uploadDumpPanel.style.display = 'none';
+            if (isOpen) {
+                serverDumpsPanel.style.display = 'none';
+            } else {
+                serverDumpsPanel.style.display = 'block';
+                loadServerDumps();
+            }
+        });
+
+        // === ЗАГРУЗКА ДАМПА ИЗ БРАУЗЕРА ===
+
+        document.getElementById('toggleUploadDumpBtn').addEventListener('click', () => {
+            const isOpen = uploadDumpPanel.style.display === 'block';
+            serverDumpsPanel.style.display = 'none';
+            uploadDumpPanel.style.display = isOpen ? 'none' : 'block';
+        });
+
+        uploadDumpForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fileInput = document.getElementById('dumpFileInput');
+            if (!fileInput.files || fileInput.files.length === 0) return;
+
+            const fileName = fileInput.files[0].name;
+            const formData = new FormData();
+            formData.append('dump', fileInput.files[0]);
+
+            const ok = await sendControlRequest('/api/admin/loadFromBrowser', {
+                body: formData
+            }, {
+                successMsg: `Дамп ${fileName} загружен в доступные!`
+            });
+
+            if (ok) {
+                uploadDumpForm.reset();
+                uploadDumpPanel.style.display = 'none';
+                loadDumpsList();
+            }
+        });
+
+        document.getElementById('downloadDumpBtn').addEventListener('click', () => {
+            if (!selectedDump) return;
+            window.location.href = `/api/admin/downloadDump?id=${encodeURIComponent(selectedDump.id)}`;
+        });
+
+        // === ОСНОВНЫЕ ДЕЙСТВИЯ С ДАМПАМИ ===
+
         document.getElementById('cancelSelectBtn').addEventListener('click', () => {
             resetDumpSelection();
             setStatus('');
         });
-
 
         document.getElementById('createDumpBtn').addEventListener('click', async () => {
             const ok = await sendControlRequest('/api/admin/makeDump', {}, {
