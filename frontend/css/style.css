@@ -1070,6 +1070,105 @@ h1, h2, h3, .logo {
 .logo:hover .logo-img {
     transform: scale(1.05);
 }
+.my-booking-view {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.booking-card {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.booking-card-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #262626;
+    padding: 6px 0;
+}
+
+    .booking-card-row:last-child {
+        border-bottom: none;
+    }
+
+.booking-card-label {
+    color: #999;
+}
+
+.booking-card-value {
+    color: #fff;
+    text-align: right;
+    word-break: break-word;
+}
+
+.booking-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    align-self: flex-start;
+}
+
+    .booking-badge.status-created {
+        background: rgba(200, 169, 126, 0.18);
+        color: #c8a97e;
+        border: 1px solid #c8a97e;
+    }
+
+    .booking-badge.status-confirmed {
+        background: rgba(76, 175, 80, 0.18);
+        color: #4caf50;
+        border: 1px solid #4caf50;
+    }
+
+    .booking-badge.status-canceled {
+        background: rgba(244, 67, 54, 0.15);
+        color: #ff8a80;
+        border: 1px solid #a33;
+    }
+
+.btn-danger-outline {
+    width: 100%;
+    padding: 12px;
+    background: #2a1616;
+    border: 1px solid #a33;
+    color: #ff8a80;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .btn-danger-outline:hover:not(:disabled) {
+        background: #3a1a1a;
+        border-color: #f44336;
+    }
+
+.booking-status-msg {
+    margin-top: 12px;
+    font-size: 13px;
+    text-align: center;
+    min-height: 18px;
+}
+
+#bookingForm textarea {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    background: #222;
+    border: 1px solid #444;
+    color: #fff;
+    border-radius: 6px;
+    font-family: inherit;
+    resize: vertical;
+}
 
 @media (max-width: 700px) {
     .logo {

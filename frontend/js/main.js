@@ -251,54 +251,197 @@ async function fetchGallery() {
 }
 
 // ---------------------------------------------------
-// БРОНИРОВАНИЕ 
+// БРОНИРОВАНИЕ
 // ---------------------------------------------------
+const BOOKING_STATUS_META = {
+    0: { text: 'Ожидает подтверждения', cls: 'status-created', active: true },
+    1: { text: 'Подтверждено', cls: 'status-confirmed', active: true },
+    2: { text: 'Отменено вами', cls: 'status-canceled', active: false },
+    3: { text: 'Отменено администратором', cls: 'status-canceled', active: false }
+};
+
+function setBookingMessage(text = '', color = '#fff') {
+    const el = document.getElementById('bookingStatusMsg');
+    if (!el) return;
+    el.style.color = color;
+    el.textContent = text;
+}
+
+function formatBookingPhone(num) {
+    const s = String(num || '');
+    if (s.length === 11 && s.startsWith('7')) {
+        return `+7 (${s.slice(1, 4)}) ${s.slice(4, 7)}-${s.slice(7, 9)}-${s.slice(9, 11)}`;
+    }
+    return s ? `+${s}` : '—';
+}
+
+function formatBookingStartTime(str) {
+    // "2026-12-02 19:30" -> "02.12.2026 в 19:30"
+    if (!str || str.length < 16) return str || '—';
+    const [datePart, timePart] = str.split(' ');
+    const [y, m, d] = datePart.split('-');
+    return `${d}.${m}.${y} в ${timePart}`;
+}
+
+function showBookingForm() {
+    const view = document.getElementById('myBookingView');
+    const form = document.getElementById('bookingForm');
+    if (view) view.style.display = 'none';
+    if (form) form.style.display = '';
+}
+
+function renderMyBooking(booking) {
+    const view = document.getElementById('myBookingView');
+    const form = document.getElementById('bookingForm');
+    if (!view || !form) return;
+
+    const meta = BOOKING_STATUS_META[booking.status] || BOOKING_STATUS_META[0];
+
+    const actionHtml = meta.active
+        ? `<button type="button" class="btn-danger-outline" id="cancelBookingBtn" onclick="cancelMyBooking()">Отменить бронирование</button>`
+        : `<button type="button" class="btn btn-primary btn-block" onclick="showBookingForm()">Забронировать новый столик</button>`;
+
+    view.innerHTML = `
+        <span class="booking-badge ${meta.cls}">${meta.text}</span>
+        <div class="booking-card">
+            <div class="booking-card-row">
+                <span class="booking-card-label">Дата и время</span>
+                <span class="booking-card-value">${escapeHtml(formatBookingStartTime(booking.startTime))}</span>
+            </div>
+            <div class="booking-card-row">
+                <span class="booking-card-label">Гостей</span>
+                <span class="booking-card-value">${Number(booking.sumUsers) || 0}</span>
+            </div>
+            <div class="booking-card-row">
+                <span class="booking-card-label">Телефон</span>
+                <span class="booking-card-value">${escapeHtml(formatBookingPhone(booking.userNumber))}</span>
+            </div>
+            ${booking.description ? `
+            <div class="booking-card-row">
+                <span class="booking-card-label">Комментарий</span>
+                <span class="booking-card-value">${escapeHtml(booking.description)}</span>
+            </div>` : ''}
+        </div>
+        ${actionHtml}
+    `;
+
+    form.style.display = 'none';
+    view.style.display = 'flex';
+}
+
+async function loadMyBooking() {
+    setBookingMessage('Проверка бронирования...', '#aaa');
+
+    try {
+        const response = await fetch('/api/booking');
+        if (response.status === 404) {
+            setBookingMessage('');
+            showBookingForm();
+            return;
+        }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const booking = await response.json();
+        setBookingMessage('');
+        renderMyBooking(booking);
+    } catch (err) {
+        console.warn('Не удалось проверить бронь:', err);
+        setBookingMessage('');
+        showBookingForm();
+    }
+}
+
 function openBookingModal() {
     const modal = document.getElementById('bookingModal');
+    const dateInput = document.getElementById('bookingDate');
+    if (dateInput && !dateInput.min) {
+        dateInput.min = new Date().toISOString().split('T')[0];
+    }
+
     modal.style.display = 'flex';
     modal.setAttribute('aria-hidden', 'false');
+    loadMyBooking();
 }
 
 function closeBookingModal() {
     const modal = document.getElementById('bookingModal');
     modal.style.display = 'none';
     modal.setAttribute('aria-hidden', 'true');
+    setBookingMessage('');
 }
 
-window.onclick = function(event) {
+window.addEventListener('click', (event) => {
     const modal = document.getElementById('bookingModal');
     if (event.target === modal) closeBookingModal();
-};
+});
 
 async function submitBooking(event) {
     event.preventDefault();
     const btn = document.getElementById('bookingSubmitBtn');
     btn.disabled = true;
     btn.innerText = 'Отправка...';
+    setBookingMessage('');
 
     const formData = new FormData(event.target);
     const payload = Object.fromEntries(formData.entries());
+    payload.persons = Number(payload.persons);
 
     try {
-        const response = await fetch('/api/book', {
+        const response = await fetch('/api/booking', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
 
         if (response.ok) {
-            alert('Столик успешно забронирован! Мы свяжемся с вами для подтверждения.');
-            closeBookingModal();
+            const booking = await response.json();
             event.target.reset();
+            renderMyBooking(booking);
+            setBookingMessage('Заявка принята! Мы свяжемся с вами для подтверждения.', '#4caf50');
         } else {
-            alert('Не удалось оформить бронь. Пожалуйста, позвоните нам напрямую.');
+            const errText = await response.text();
+            setBookingMessage(errText || 'Не удалось оформить бронь. Позвоните нам напрямую.', '#f44336');
         }
     } catch (e) {
         console.error(e);
-        alert('Сервер временно недоступен. Пожалуйста, позвоните по телефону бара.');
+        setBookingMessage('Сервер временно недоступен. Позвоните по телефону бара.', '#f44336');
     } finally {
         btn.disabled = false;
         btn.innerText = 'Подтвердить заявку';
+    }
+}
+
+async function cancelMyBooking() {
+    if (!confirm('Вы уверены, что хотите отменить бронирование?')) return;
+
+    const btn = document.getElementById('cancelBookingBtn');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Отмена...';
+    }
+    setBookingMessage('');
+
+    try {
+        const response = await fetch('/api/booking', { method: 'DELETE' });
+        if (response.ok) {
+            const updated = await response.json();
+            renderMyBooking(updated);
+            setBookingMessage('Бронирование отменено.', '#c8a97e');
+        } else {
+            const errText = await response.text();
+            setBookingMessage(errText || 'Не удалось отменить бронирование.', '#f44336');
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Отменить бронирование';
+            }
+        }
+    } catch (e) {
+        console.error(e);
+        setBookingMessage('Ошибка сети при отмене бронирования.', '#f44336');
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Отменить бронирование';
+        }
     }
 }
 

@@ -21,6 +21,8 @@ add_executable(${PROJECT_NAME}
     DumpRepository.cpp
     GalleryController.cpp
     GalleryRepository.cpp
+    BookingRepository.cpp
+    BookingController.cpp  
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Drogon::Drogon)

@@ -171,6 +171,10 @@
         <div class="modal-content">
             <span class="close-btn" onclick="closeBookingModal()">&times;</span>
             <h3>Бронирование столика</h3>
+
+            <div id="myBookingView" class="my-booking-view" style="display: none;"></div>
+
+            <!-- Форма нового бронирования -->
             <form id="bookingForm" onsubmit="submitBooking(event)">
                 <input type="text" name="name" placeholder="Ваше имя" required autocomplete="name">
                 <input type="tel" name="phone" placeholder="Телефон (+7...)" required autocomplete="tel">
@@ -179,8 +183,11 @@
                     <input type="time" name="time" required>
                 </div>
                 <input type="number" name="persons" min="1" max="20" placeholder="Количество гостей" required value="2">
+                <textarea name="description" rows="2" maxlength="400" placeholder="Пожелания (зал, диван, комментарий)..."></textarea>
                 <button type="submit" class="btn btn-primary btn-block" id="bookingSubmitBtn">Подтвердить заявку</button>
             </form>
+
+            <div id="bookingStatusMsg" class="booking-status-msg"></div>
         </div>
     </div>
 

@@ -209,3 +209,20 @@ UNION ALL
 SELECT id, '/img/dish-placeholder.png', 'Крафтовые новинки недели', 2 FROM gallery_sections WHERE slug = 'kitchen_beer'
 UNION ALL
 SELECT id, '/img/dish-placeholder.png', 'Дегустационный сет', 3 FROM gallery_sections WHERE slug = 'kitchen_beer';
+
+
+
+CREATE TABLE IF NOT EXISTS bookings (
+    id SERIAL PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL,
+    user_number BIGINT NOT NULL,
+    start_time TIMESTAMP NOT NULL,
+    sum_users INTEGER NOT NULL,
+    description TEXT DEFAULT '',
+    status INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_user_number ON bookings (user_number, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_start_time ON bookings (start_time DESC);
