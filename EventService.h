@@ -18,6 +18,10 @@ public:
 		return EventRepository::Insert(event);
 	}
 
+	std::optional<Event> getEventById(int id) {
+		return EventRepository::SelectById(id);
+	}
+
 private:
 	EventService() = default;
 };

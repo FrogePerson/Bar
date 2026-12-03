@@ -30,6 +30,32 @@ public:
         return events;
     }
 
+    static std::optional<Event> SelectById(int id) {
+        auto client = drogon::app().getDbClient();
+
+        try {
+            auto result = client->execSqlSync("SELECT *, TO_CHAR(event_date, 'DD.MM.YYYY HH24:MI') AS formatted_date FROM events WHERE id = $1", id);
+
+            if (result.empty()) return std::nullopt; // Если не нашли
+
+            auto row = result[0];
+            return Event(
+                row["id"].as<int>(),
+                row["name"].as<std::string>(),
+                row["formatted_date"].as<std::string>(),
+                row["image_url"].as<std::string>(),
+                row["description"].as<std::string>(),
+                row["recommended"].as<bool>()
+                );
+            
+        }
+        catch (const drogon::orm::DrogonDbException& e) {
+            LOG_ERROR << "DB Error: " << e.base().what();
+			return std::nullopt;
+        }
+    }
+
+
     static Event Insert(const Event& event) {
         auto client = drogon::app().getDbClient();
         auto result = client->execSqlSync(

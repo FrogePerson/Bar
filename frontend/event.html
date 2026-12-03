@@ -1,0 +1,139 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Событие — Бар 12.8</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Специфичные стили для страницы одного события */
+        .event-detail-hero {
+            height: 60vh;
+            min-height: 400px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            padding-bottom: 50px;
+        }
+        .event-detail-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(14,14,17,1) 0%, rgba(14,14,17,0.5) 50%, rgba(14,14,17,0.2) 100%);
+        }
+        .event-detail-content {
+            position: relative;
+            z-index: 2;
+            max-width: 800px;
+        }
+        .event-detail-date {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            display: block;
+        }
+        .event-detail-desc {
+            margin-top: 40px;
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            white-space: pre-wrap; /* Сохраняет абзацы из базы данных */
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .back-link:hover {
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">Бар 12.8</a>
+            <a href="index.html" class="btn btn-outline">На главную</a>
+        </div>
+    </header>
+
+    <div id="event-content">
+        <section class="section" style="min-height: 70vh; display:flex; align-items:center; justify-content:center;">
+            <p class="loading">Загрузка информации о событии...</p>
+        </section>
+    </div>
+
+    <script>
+        // Служебная функция экранирования
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Загружаем событие при открытии страницы
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Вытаскиваем ID из адресной строки (например, ?id=1)
+            const urlParams = new URLSearchParams(window.location.search);
+            const eventId = urlParams.get('id');
+            const container = document.getElementById('event-content');
+
+            if (!eventId) {
+                container.innerHTML = '<section class="section container"><h2 style="text-align:center;">Событие не найдено</h2></section>';
+                return;
+            }
+
+            try {
+                // Обращаемся к нашему новому C++ роуту
+                const response = await fetch(`/api/events/${eventId}`);
+                if (!response.ok) throw new Error('Событие не найдено');
+                
+                const evt = await response.json();
+                const imageUrl = escapeHtml(evt.imageUrl || evt.image_url) || '/img/event-placeholder.png';
+
+                // Рендерим страницу
+                container.innerHTML = `
+                    <section class="event-detail-hero" style="background-image: url('${imageUrl}');">
+                        <div class="event-detail-overlay"></div>
+                        <div class="container event-detail-content">
+                            <a href="index.html#events" class="back-link">❮ Вернуться к афише</a>
+                            <span class="event-detail-date">${escapeHtml(evt.event_date || evt.formatted_date)}</span>
+                            <h1 style="font-size: 3rem; margin:0;">${escapeHtml(evt.name)}</h1>
+                        </div>
+                    </section>
+                    
+                    <section class="section container" style="max-width: 800px; padding-top: 20px;">
+                        <div class="event-detail-desc">${escapeHtml(evt.description)}</div>
+                    </section>
+                `;
+                
+                // Меняем title вкладки браузера
+                document.title = `${escapeHtml(evt.name)} — Бар 12.8`;
+
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = `
+                    <section class="section container" style="text-align:center; padding-top: 150px;">
+                        <h2>Ошибка загрузки</h2>
+                        <p style="color: #aaa; margin-bottom: 20px;">Возможно, это событие уже прошло или было удалено.</p>
+                        <a href="index.html" class="btn btn-primary">Вернуться на главную</a>
+                    </section>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
