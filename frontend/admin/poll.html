@@ -1,0 +1,690 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Управление голосованиями</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111;
+            color: #fff;
+            padding: 20px;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            color: #c8a97e;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        h2, h3 {
+            color: #c8a97e;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        input[readonly] {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 12px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+            .checkbox-row input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+                accent-color: #c8a97e;
+                margin: 0;
+            }
+
+        .place-hint {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* Динамические поля вариантов ответа */
+        #optionsList {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+            .option-row input {
+                flex: 1;
+            }
+
+        .remove-opt-btn {
+            width: 44px;
+            height: 44px;
+            margin: 0;
+            padding: 0;
+            background: #2a1616;
+            color: #ff8a80;
+            border: 1px solid #a33;
+            border-radius: 6px;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .add-opt-btn {
+            width: 100%;
+            padding: 10px;
+            background: #222;
+            color: #c8a97e;
+            border: 1px dashed #c8a97e;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+
+        button.action-btn {
+            width: 100%;
+            padding: 15px;
+            background: #c8a97e;
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+            button.action-btn.danger {
+                background: #2a1616;
+                border: 1px solid #a33;
+                color: #ff8a80;
+            }
+
+            button.action-btn.cancel {
+                background: #555;
+                color: #fff;
+            }
+
+        #status {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: bold;
+            min-height: 20px;
+        }
+
+        /* Фильтрация */
+        .menu-tabs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            width: auto;
+            padding: 10px 15px;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+            margin-top: 0;
+        }
+
+            .tab-btn.active {
+                background: #c8a97e;
+                color: #000;
+                font-weight: bold;
+                border-color: #c8a97e;
+            }
+
+        /* Карточки голосований */
+        #admin-polls-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .poll-card {
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-sizing: border-box;
+        }
+
+            .poll-card:hover {
+                border-color: #c8a97e;
+            }
+
+            .poll-card.selected {
+                border-color: #c8a97e;
+                background: rgba(200, 169, 126, 0.1);
+            }
+
+        .poll-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .badge-main {
+            background: rgba(200, 169, 126, 0.18);
+            color: #c8a97e;
+            border: 1px solid #c8a97e;
+        }
+
+        .badge-event {
+            background: rgba(33, 150, 243, 0.16);
+            color: #64b5f6;
+            border: 1px solid #2196f3;
+        }
+
+        .badge-active {
+            background: rgba(76, 175, 80, 0.18);
+            color: #4caf50;
+        }
+
+        .badge-closed {
+            background: rgba(244, 67, 54, 0.16);
+            color: #ff8a80;
+        }
+
+        .poll-card-question {
+            font-weight: bold;
+            font-size: 15px;
+            color: #fff;
+            line-height: 1.35;
+        }
+
+        .poll-card-options {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 13px;
+            color: #ccc;
+        }
+
+        .poll-card-opt {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 4px 8px;
+            background: #1a1a1a;
+            border-radius: 4px;
+        }
+
+        .poll-card-opt-votes {
+            color: #c8a97e;
+            white-space: nowrap;
+        }
+
+        .poll-card-total {
+            font-size: 12px;
+            color: #888;
+            margin-top: auto;
+            text-align: right;
+        }
+
+        .empty-msg {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">&larr; Назад в меню</a>
+        <h2 id="formTitle">Добавить голосование</h2>
+
+        <form id="pollForm">
+            <input type="hidden" id="pollId" value="">
+
+            <div class="form-group">
+                <label>Вопрос</label>
+                <input type="text" name="question" id="pollQuestion" required placeholder="Какой сорт пива ставим на кран в пятницу?">
+            </div>
+
+            <div class="form-group">
+                <label>Размещение (place)</label>
+                <input type="text" name="place" id="pollPlace" value="main01" required placeholder="main01">
+                <div id="placeHint" class="place-hint">
+                    Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-row">
+                    <input type="checkbox" id="pollActive" checked>
+                    <span>Голосование активно (отображается на сайте)</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label>Варианты ответа (минимум 2)</label>
+                <div id="optionsList"></div>
+                <button type="button" id="addOptionBtn" class="add-opt-btn">+ Добавить вариант</button>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+                <button type="submit" id="submitBtn" class="action-btn" style="flex: 1;">Добавить голосование</button>
+                <button type="button" id="copyBtn" class="action-btn" style="flex: 1; display: none;">Добавить как новое</button>
+                <button type="button" id="updateBtn" class="action-btn" style="flex: 1; display: none;">Изменить</button>
+                <button type="button" id="deleteBtn" class="action-btn danger" style="flex: 1; display: none;">Удалить</button>
+            </div>
+            <button type="button" id="cancelEditBtn" class="action-btn cancel" style="display: none;">Отменить редактирование</button>
+
+            <div id="status"></div>
+        </form>
+
+        <h3 style="margin-top: 40px;">Текущие голосования</h3>
+
+        <div class="menu-tabs">
+            <button type="button" class="tab-btn active" onclick="filterAdminPolls('all', event)">Все</button>
+            <button type="button" class="tab-btn" onclick="filterAdminPolls('main', event)">Главная страница</button>
+            <button type="button" class="tab-btn" onclick="filterAdminPolls('events', event)">События</button>
+        </div>
+
+        <div id="admin-polls-container">
+            <p class="empty-msg">Загрузка голосований...</p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('pollForm');
+        const formTitle = document.getElementById('formTitle');
+        const pollIdInput = document.getElementById('pollId');
+        const questionInput = document.getElementById('pollQuestion');
+        const placeInput = document.getElementById('pollPlace');
+        const placeHint = document.getElementById('placeHint');
+        const activeCheckbox = document.getElementById('pollActive');
+        const optionsList = document.getElementById('optionsList');
+        const statusBlock = document.getElementById('status');
+
+        let currentPolls = [];
+        let currentFilter = 'all';
+        let editingPollId = null;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function isMainPlace(place) {
+            return String(place || '').startsWith('main');
+        }
+
+        function setStatus(text, color = '#fff') {
+            statusBlock.style.color = color;
+            statusBlock.textContent = text;
+        }
+
+        // === УПРАВЛЕНИЕ ПОЛЯМИ ВАРИАНТОВ ===
+
+        function createOptionRow(text = '', id = 0) {
+            const row = document.createElement('div');
+            row.className = 'option-row';
+            row.dataset.optionId = id;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.required = true;
+            input.maxLength = 255;
+            input.placeholder = 'Текст варианта...';
+            input.value = text;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'remove-opt-btn';
+            removeBtn.title = 'Удалить вариант';
+            removeBtn.textContent = '×';
+            removeBtn.addEventListener('click', () => {
+                if (optionsList.children.length <= 2) {
+                    alert('В голосовании должно быть минимум 2 варианта ответа.');
+                    return;
+                }
+                row.remove();
+            });
+
+            row.appendChild(input);
+            row.appendChild(removeBtn);
+            optionsList.appendChild(row);
+        }
+
+        function setDefaultOptions() {
+            optionsList.innerHTML = '';
+            createOptionRow('', 0);
+            createOptionRow('', 0);
+        }
+
+        document.getElementById('addOptionBtn').addEventListener('click', () => {
+            createOptionRow('', 0);
+        });
+
+        function collectOptions(resetIds = false) {
+            const result = [];
+            optionsList.querySelectorAll('.option-row').forEach(row => {
+                const text = row.querySelector('input').value.trim();
+                if (text) {
+                    result.push({
+                        id: resetIds ? 0 : Number(row.dataset.optionId || 0),
+                        text: text
+                    });
+                }
+            });
+            return result;
+        }
+
+        // === ЗАГРУЗКА И ОТРИСОВКА СПИСКА ===
+
+        async function fetchAdminPolls() {
+            const container = document.getElementById('admin-polls-container');
+            try {
+                const response = await fetch('/api/admin/poll');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                currentPolls = await response.json();
+                renderAdminPolls();
+            } catch (err) {
+                console.warn('Ошибка загрузки голосований:', err);
+                container.innerHTML = '<p class="empty-msg" style="color: #f44336;">Ошибка загрузки голосований.</p>';
+            }
+        }
+
+        function filterAdminPolls(filter, event) {
+            currentFilter = filter;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            renderAdminPolls();
+        }
+
+        function renderAdminPolls() {
+            const container = document.getElementById('admin-polls-container');
+            const filtered = (Array.isArray(currentPolls) ? currentPolls : []).filter(p => {
+                if (currentFilter === 'main') return isMainPlace(p.place);
+                if (currentFilter === 'events') return !isMainPlace(p.place);
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="empty-msg">Голосований нет.</p>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(poll => {
+                const isMain = isMainPlace(poll.place);
+                const placeBadge = isMain
+                    ? `<span class="badge badge-main">Главная: ${escapeHtml(poll.place)}</span>`
+                    : `<span class="badge badge-event">Событие: ${escapeHtml(poll.place)}</span>`;
+
+                const statusBadge = poll.isActive
+                    ? '<span class="badge badge-active">Активно</span>'
+                    : '<span class="badge badge-closed">Закрыто</span>';
+
+                const total = Number(poll.totalVotes) || 0;
+                const optsHtml = (poll.options || []).map(opt => {
+                    const votes = Number(opt.votes) || 0;
+                    const pct = total > 0 ? Math.round((votes / total) * 100) : 0;
+                    return `
+                            <div class="poll-card-opt">
+                                <span>${escapeHtml(opt.text)}</span>
+                                <span class="poll-card-opt-votes">${votes} (${pct}%)</span>
+                            </div>
+                        `;
+                }).join('');
+
+                return `
+                        <div class="poll-card ${editingPollId === poll.id ? 'selected' : ''}"
+                             onclick="fillFormForEdit(${poll.id})">
+                            <div class="poll-badges">
+                                ${placeBadge}
+                                ${statusBadge}
+                            </div>
+                            <div class="poll-card-question">${escapeHtml(poll.question)}</div>
+                            <div class="poll-card-options">${optsHtml}</div>
+                            <div class="poll-card-total">Всего голосов: ${total}</div>
+                        </div>
+                    `;
+            }).join('');
+        }
+
+        // === РЕЖИМ РЕДАКТИРОВАНИЯ / СБРОС ===
+
+        function fillFormForEdit(pollId) {
+            const poll = currentPolls.find(p => p.id === pollId);
+            if (!poll) return;
+
+            editingPollId = poll.id;
+            formTitle.textContent = 'Редактировать голосование';
+            pollIdInput.value = poll.id;
+            questionInput.value = poll.question || '';
+            placeInput.value = poll.place || 'main01';
+            activeCheckbox.checked = Boolean(poll.isActive);
+
+            // Если редактируем голосование из события — не даём руками менять его place
+            if (!isMainPlace(poll.place)) {
+                placeInput.readOnly = true;
+                placeHint.textContent = 'Это голосование относится к событию (привязка защищена). Нажатие «Добавить как новое» создаст копию для главной страницы (main01).';
+            } else {
+                placeInput.readOnly = false;
+                placeHint.innerHTML = 'Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).';
+            }
+
+            optionsList.innerHTML = '';
+            if (Array.isArray(poll.options) && poll.options.length > 0) {
+                poll.options.forEach(opt => createOptionRow(opt.text, opt.id));
+            } else {
+                setDefaultOptions();
+            }
+
+            document.getElementById('submitBtn').style.display = 'none';
+            document.getElementById('copyBtn').style.display = 'block';
+            document.getElementById('updateBtn').style.display = 'block';
+            document.getElementById('deleteBtn').style.display = 'block';
+            document.getElementById('cancelEditBtn').style.display = 'block';
+
+            renderAdminPolls();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFormToCreate() {
+            editingPollId = null;
+            formTitle.textContent = 'Добавить голосование';
+            form.reset();
+            pollIdInput.value = '';
+            placeInput.value = 'main01';
+            placeInput.readOnly = false;
+            placeHint.innerHTML = 'Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).';
+            activeCheckbox.checked = true;
+            setDefaultOptions();
+
+            document.getElementById('submitBtn').style.display = 'block';
+            document.getElementById('copyBtn').style.display = 'none';
+            document.getElementById('updateBtn').style.display = 'none';
+            document.getElementById('deleteBtn').style.display = 'none';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+
+            setStatus('');
+            renderAdminPolls();
+        }
+
+        document.getElementById('cancelEditBtn').addEventListener('click', resetFormToCreate);
+
+        // === ОТПРАВКА ЗАПРОСОВ ===
+
+        async function sendPollRequest(method, payload, successText) {
+            setStatus('Обработка...', '#fff');
+
+            try {
+                const url = method === 'DELETE'
+                    ? `/api/admin/poll?id=${encodeURIComponent(payload.id)}`
+                    : '/api/admin/poll';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    resetFormToCreate();
+                    setStatus(successText, '#4caf50');
+                    await fetchAdminPolls();
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        }
+
+        // Создание нового голосования (только для главной)
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const place = placeInput.value.trim() || 'main01';
+            if (!isMainPlace(place)) {
+                setStatus('Создавать здесь можно только голосования для главной (place должен начинаться с main).', '#f44336');
+                return;
+            }
+
+            const options = collectOptions(true);
+            if (options.length < 2) {
+                setStatus('Заполните минимум 2 варианта ответа.', '#f44336');
+                return;
+            }
+
+            sendPollRequest('POST', {
+                question: questionInput.value.trim(),
+                place: place,
+                isActive: activeCheckbox.checked,
+                options: options
+            }, 'Голосование успешно добавлено!');
+        });
+
+        // Добавить как новое (всегда создаёт на главной)
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            if (!form.reportValidity()) return;
+
+            const currentPlace = placeInput.value.trim();
+            const targetPlace = isMainPlace(currentPlace) ? currentPlace : 'main01';
+            const options = collectOptions(true);
+
+            if (options.length < 2) {
+                setStatus('Заполните минимум 2 варианта ответа.', '#f44336');
+                return;
+            }
+
+            sendPollRequest('POST', {
+                question: questionInput.value.trim(),
+                place: targetPlace,
+                isActive: activeCheckbox.checked,
+                options: options
+            }, 'Копия голосования добавлена на главную!');
+        });
+
+        // Изменить текущее (главная или событие)
+        document.getElementById('updateBtn').addEventListener('click', () => {
+            if (!form.reportValidity()) return;
+
+            const id = Number(pollIdInput.value);
+            const options = collectOptions(false);
+            if (!id || options.length < 2) {
+                setStatus('Заполните минимум 2 варианта ответа.', '#f44336');
+                return;
+            }
+
+            sendPollRequest('PUT', {
+                id: id,
+                question: questionInput.value.trim(),
+                place: placeInput.value.trim(),
+                isActive: activeCheckbox.checked,
+                options: options
+            }, 'Голосование обновлено!');
+        });
+
+        // Удалить
+        document.getElementById('deleteBtn').addEventListener('click', () => {
+            const id = Number(pollIdInput.value);
+            if (!id) return;
+            if (!confirm('Удалить это голосование и все его голоса?')) return;
+
+            sendPollRequest('DELETE', { id: id }, 'Голосование удалено!');
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setDefaultOptions();
+            fetchAdminPolls();
+        });
+    </script>
+</body>
+</html>
