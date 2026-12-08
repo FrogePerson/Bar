@@ -678,9 +678,9 @@
 
         <div class="menu-tabs">
             <button type="button" class="tab-btn active" onclick="filterSections('all', event)">Все</button>
-            <button type="button" class="tab-btn" onclick="filterSections('overview', event)">Обзор</button>
-            <button type="button" class="tab-btn" onclick="filterSections('hall', event)">Залы</button>
-            <button type="button" class="tab-btn" onclick="filterSections('kitchen', event)">Кухня и пиво</button>
+            <button type="button" class="tab-btn" onclick="filterSections('overview', event)">Обзорные</button>
+            <button type="button" class="tab-btn" onclick="filterSections('hall', event)">Горизонтальные</button>
+            <button type="button" class="tab-btn" onclick="filterSections('kitchen', event)">Вертикальные</button>
         </div>
 
         <div id="admin-sections-container">
@@ -690,9 +690,9 @@
 
     <script>
         const TYPE_LABELS = {
-            overview: 'Обзор (видео)',
-            hall: 'Зал',
-            kitchen: 'Кухня / Пиво'
+            overview: 'Обобщающий с видео',
+            hall: 'Горизонтальная секция',
+            kitchen: 'Вертикальная секция'
         };
 
         const form = document.getElementById('galleryForm');

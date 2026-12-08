@@ -726,86 +726,90 @@ function renderGallery(sections) {
         return;
     }
 
-    const overview = sections.find(s => s.blockType === 'overview');
-    const halls = sections.filter(s => s.blockType === 'hall');
-    const kitchen = sections.filter(s => s.blockType === 'kitchen');
+    const sorted = [...sections].sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
 
     let html = '';
+    let hallIndex = 0;
+    let inKitchenGrid = false;
+    const usedAnchors = new Set();
 
-    if (overview) {
-        const posterUrl = (overview.images && overview.images[0] && overview.images[0].imageUrl)
-            ? escapeHtml(overview.images[0].imageUrl)
-            : '/img/dish-placeholder.png';
+    // Вешаем старые якоря на первый попавшийся блок каждого типа, чтобы ссылки из шапки не ломались
+    const getAnchorId = (type) => {
+        const map = { overview: 'gallery-overview', hall: 'gallery-halls', kitchen: 'gallery-kitchen' };
+        const id = map[type];
+        if (id && !usedAnchors.has(id)) {
+            usedAnchors.add(id);
+            return `id="${id}"`;
+        }
+        return '';
+    };
 
-        const videoHtml = overview.videoUrl
-            ? `
-                <div class="overview-video-wrap">
-                    <video id="overviewVideo"
-                           class="overview-video"
-                           autoplay
-                           muted
-                           loop
-                           playsinline
-                           poster="${posterUrl}">
-                        <source src="${escapeHtml(overview.videoUrl)}" type="video/mp4">
-                    </video>
-                    <div class="overview-video-controls">
-                        <button type="button" class="video-ctrl-btn" onclick="toggleOverviewPlay(this)">Пауза</button>
-                        <button type="button" class="video-ctrl-btn" onclick="toggleOverviewMute(this)">Звук: выкл</button>
+    for (const sec of sorted) {
+        if (sec.blockType !== 'kitchen' && inKitchenGrid) {
+            html += '</div>';
+            inKitchenGrid = false;
+        }
+
+        if (sec.blockType === 'overview') {
+            const posterUrl = (sec.images && sec.images[0] && sec.images[0].imageUrl)
+                ? escapeHtml(sec.images[0].imageUrl)
+                : '/img/dish-placeholder.png';
+
+            const videoHtml = sec.videoUrl
+                ? `
+                    <div class="overview-video-wrap">
+                        <video class="overview-video"
+                               autoplay
+                               muted
+                               loop
+                               playsinline
+                               poster="${posterUrl}">
+                            <source src="${escapeHtml(sec.videoUrl)}" type="video/mp4">
+                        </video>
+                        <div class="overview-video-controls">
+                            <button type="button" class="video-ctrl-btn" onclick="toggleOverviewPlay(this)">Пауза</button>
+                            <button type="button" class="video-ctrl-btn" onclick="toggleOverviewMute(this)">Звук: выкл</button>
+                        </div>
+                    </div>
+                `
+                : buildPhotoGalleryHtml(sec);
+
+            html += `
+                <div class="showcase-overview" ${getAnchorId('overview')} data-slug="${escapeHtml(sec.slug)}">
+                    ${videoHtml}
+                    <div class="overview-text">
+                        ${sec.subtitle ? `<span class="showcase-subtitle">${escapeHtml(sec.subtitle)}</span>` : ''}
+                        ${sec.title ? `<h3 class="showcase-title">${escapeHtml(sec.title)}</h3>` : ''}
+                        ${sec.leadText ? `<p class="showcase-lead">${escapeHtml(sec.leadText)}</p>` : ''}
+                        ${sec.bodyText ? `<p class="showcase-body">${escapeHtml(sec.bodyText)}</p>` : ''}
+                        ${sec.highlightText ? `<div class="showcase-highlight">${escapeHtml(sec.highlightText)}</div>` : ''}
                     </div>
                 </div>
-            `
-            : buildPhotoGalleryHtml(overview);
-
-        html += `
-            <div class="showcase-overview" id="gallery-overview">
-                ${videoHtml}
-                <div class="overview-text">
-                    ${overview.subtitle ? `<span class="showcase-subtitle">${escapeHtml(overview.subtitle)}</span>` : ''}
-                    ${overview.title ? `<h3 class="showcase-title">${escapeHtml(overview.title)}</h3>` : ''}
-                    ${overview.leadText ? `<p class="showcase-lead">${escapeHtml(overview.leadText)}</p>` : ''}
-                    ${overview.bodyText ? `<p class="showcase-body">${escapeHtml(overview.bodyText)}</p>` : ''}
-                    ${overview.highlightText ? `<div class="showcase-highlight">${escapeHtml(overview.highlightText)}</div>` : ''}
-                </div>
-            </div>
-        `;
+            `;
+        } else if (sec.blockType === 'kitchen') {
+            if (!inKitchenGrid) {
+                html += `<div class="kitchen-grid" ${getAnchorId('kitchen')}>`;
+                inKitchenGrid = true;
+            }
+            html += `
+                <article class="kitchen-card" data-slug="${escapeHtml(sec.slug)}">
+                    ${buildPhotoGalleryHtml(sec)}
+                    ${buildTextFieldsHtml(sec)}
+                </article>
+            `;
+        } else {
+            html += `
+                <article class="showcase-split ${hallIndex % 2 === 1 ? 'reverse' : ''}" ${getAnchorId('hall')} data-slug="${escapeHtml(sec.slug)}">
+                    ${buildPhotoGalleryHtml(sec)}
+                    ${buildTextFieldsHtml(sec)}
+                </article>
+            `;
+            hallIndex++;
+        }
     }
 
-    if (halls.length > 0) {
-        html += `
-            <div class="showcase-group" id="gallery-halls">
-                <div class="showcase-group-header">
-                    <span>Пространство</span>
-                    <h3>Наши залы</h3>
-                </div>
-                ${halls.map((hall, idx) => `
-                    <article class="showcase-split ${idx % 2 === 1 ? 'reverse' : ''}" data-slug="${escapeHtml(hall.slug)}">
-                        ${buildPhotoGalleryHtml(hall)}
-                        ${buildTextFieldsHtml(hall)}
-                    </article>
-                `).join('')}
-            </div>
-        `;
-    }
-
-    // 3. Кухня и пиво (2 подраздела)
-    if (kitchen.length > 0) {
-        html += `
-            <div class="showcase-group" id="gallery-kitchen">
-                <div class="showcase-group-header">
-                    <span>Гастрономия и бар</span>
-                    <h3>Кухня и пиво</h3>
-                </div>
-                <div class="kitchen-grid">
-                    ${kitchen.map(item => `
-                        <article class="kitchen-card" data-slug="${escapeHtml(item.slug)}">
-                            ${buildPhotoGalleryHtml(item)}
-                            ${buildTextFieldsHtml(item)}
-                        </article>
-                    `).join('')}
-                </div>
-            </div>
-        `;
+    if (inKitchenGrid) {
+        html += '</div>';
     }
 
     container.innerHTML = html;
@@ -831,7 +835,7 @@ function selectGalleryThumb(thumbBtn) {
 }
 
 function toggleOverviewPlay(btn) {
-    const video = document.getElementById('overviewVideo');
+    const video = btn.closest('.overview-video-wrap')?.querySelector('video');
     if (!video) return;
 
     if (video.paused) {
@@ -844,7 +848,7 @@ function toggleOverviewPlay(btn) {
 }
 
 function toggleOverviewMute(btn) {
-    const video = document.getElementById('overviewVideo');
+    const video = btn.closest('.overview-video-wrap')?.querySelector('video');
     if (!video) return;
 
     video.muted = !video.muted;
