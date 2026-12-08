@@ -2,6 +2,7 @@
 #include "Comment.h"
 #include <optional>
 #include <string>
+#include <vector>
 
 class CommentRepository {
 public:
@@ -11,4 +12,10 @@ public:
         const std::string& txt,
         const std::string& commentatorId);
     static std::string GetLastNameByCommentatorId(const std::string& commentatorId);
+
+    static std::vector<CommentBox> SelectAllCommentBoxes();
+    static bool AddCommentBox(CommentBox& box);
+    static bool UpdateCommentBox(CommentBox& box);
+    static bool DeleteCommentBox(int id);
+    static bool DeleteComment(int commentId);
 };
