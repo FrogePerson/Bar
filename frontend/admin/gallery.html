@@ -1,0 +1,1216 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Управление галереей</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111;
+            color: #fff;
+            padding: 20px;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            color: #c8a97e;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 16px;
+        }
+
+        h2, h3 {
+            color: #c8a97e;
+            text-align: center;
+        }
+
+        h2 {
+            margin: 0 0 20px 0;
+        }
+
+        /* Панель мета-настроек блока (тип, порядок, slug) */
+        .meta-bar {
+            display: grid;
+            grid-template-columns: 1.2fr 0.7fr 1.1fr;
+            gap: 12px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .meta-field label {
+            display: block;
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .meta-field input,
+        .meta-field select {
+            width: 100%;
+            padding: 10px 12px;
+            box-sizing: border-box;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        /* === ВИЗУАЛЬНЫЙ РЕДАКТОР В СТИЛЕ ГЛАВНОЙ СТРАНИЦЫ === */
+        .editor-showcase {
+            background: #161616;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+
+            /* Режим overview (широкое видео + постер сверху, текст по центру) */
+            .editor-showcase.layout-overview {
+                display: flex;
+                flex-direction: column;
+                gap: 24px;
+            }
+
+                .editor-showcase.layout-overview .editor-text-col {
+                    max-width: 820px;
+                    width: 100%;
+                    margin: 0 auto;
+                }
+
+                .editor-showcase.layout-overview .inline-subtitle,
+                .editor-showcase.layout-overview .inline-title,
+                .editor-showcase.layout-overview .inline-lead,
+                .editor-showcase.layout-overview .inline-body {
+                    text-align: center;
+                }
+
+            /* Режим hall / kitchen (2 колонки как на главной) */
+            .editor-showcase.layout-split {
+                display: grid;
+                grid-template-columns: 1.15fr 1fr;
+                gap: 32px;
+                align-items: start;
+            }
+
+        /* Видео-блок для overview */
+        .video-editor-wrap {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .editor-showcase.layout-overview .video-editor-wrap {
+            display: flex;
+        }
+
+        .video-preview-box {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 360px;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+            .video-preview-box video {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+        /* Колонка медиа (фото + управление под ним + миниатюры) */
+        .editor-media-col {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .showcase-main-photo-wrap {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #111;
+            aspect-ratio: 16 / 10;
+            border: 1px solid #333;
+        }
+
+        .showcase-main-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .showcase-photo-caption-preview {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 20px 14px 10px;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.82));
+            color: #e0e0e0;
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+        /* Контролы прямо под картинкой: кнопка "Изменить" + поле новой картинки */
+        .image-controls-box {
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .image-replace-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn-change-img {
+            padding: 10px 16px;
+            background: #c8a97e;
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+            .btn-change-img:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
+        .file-input-inline {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 10px;
+            background: #252525;
+            border: 1px solid #444;
+            border-radius: 6px;
+            color: #ddd;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+
+        .image-meta-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .image-caption-input {
+            flex: 1;
+            padding: 9px 10px;
+            background: #252525;
+            border: 1px solid #444;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+
+        .btn-del-img {
+            padding: 9px 12px;
+            background: #2a1616;
+            border: 1px solid #a33;
+            color: #ff8a80;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .img-hint {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* Миниатюры раздела */
+        .showcase-thumbs {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .showcase-thumb {
+            width: 82px;
+            height: 56px;
+            flex: 0 0 auto;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            padding: 0;
+            background: #111;
+            cursor: pointer;
+            opacity: 0.65;
+            transition: opacity 0.2s, border-color 0.2s;
+        }
+
+            .showcase-thumb img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+            .showcase-thumb:hover,
+            .showcase-thumb.active {
+                opacity: 1;
+                border-color: #c8a97e;
+            }
+
+        /* Блок добавления ещё одной фотографии в редактируемый раздел */
+        .add-photo-box {
+            display: none;
+            background: #1a1a1a;
+            border: 1px dashed #444;
+            border-radius: 8px;
+            padding: 10px 12px;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .add-photo-title {
+            font-size: 12px;
+            color: #c8a97e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .add-photo-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-add-photo {
+            padding: 9px 14px;
+            background: #222;
+            color: #c8a97e;
+            border: 1px solid #c8a97e;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* === РЕДАКТИРУЕМЫЕ ТЕКСТОВЫЕ ПОЛЯ (СТИЛЬ КАК НА ГЛАВНОЙ) === */
+        .editor-text-col {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .inline-field {
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px dashed #3d3d3d;
+            border-radius: 6px;
+            padding: 8px 10px;
+            transition: border-color 0.2s, background 0.2s;
+            font-family: inherit;
+        }
+
+            .inline-field:focus {
+                outline: none;
+                border-color: #c8a97e;
+                border-style: solid;
+                background: rgba(200, 169, 126, 0.06);
+            }
+
+            .inline-field::placeholder {
+                color: #666;
+            }
+
+        .inline-subtitle {
+            color: #c8a97e;
+            font-size: 12px;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .inline-title {
+            font-family: 'Cinzel', serif;
+            font-size: 26px;
+            color: #fff;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .inline-lead {
+            font-size: 16px;
+            color: #f0f0f0;
+            line-height: 1.5;
+            resize: vertical;
+        }
+
+        .inline-body {
+            font-size: 14px;
+            color: #bbb;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+        .inline-highlight {
+            padding: 12px 14px;
+            border: 1px dashed #3d3d3d;
+            border-left: 3px solid #c8a97e;
+            background: rgba(200, 169, 126, 0.08);
+            color: #e6d3b3;
+            font-size: 13px;
+            border-radius: 0 6px 6px 0;
+        }
+
+            .inline-highlight:focus {
+                border-color: #c8a97e;
+                border-left-width: 3px;
+            }
+
+        /* Кнопки сохранения / удаления блока */
+        .editor-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 14px;
+            background: #c8a97e;
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+            .action-btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            .action-btn.danger {
+                background: #2a1616;
+                border: 1px solid #a33;
+                color: #ff8a80;
+            }
+
+            .action-btn.cancel {
+                background: #3a3a3a;
+                color: #fff;
+            }
+
+        #status {
+            margin-top: 14px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        /* === СПИСОК РАЗДЕЛОВ ВНИЗУ === */
+        .menu-tabs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 15px;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+
+            .tab-btn.active {
+                background: #c8a97e;
+                color: #000;
+                font-weight: bold;
+                border-color: #c8a97e;
+            }
+
+        #admin-sections-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 18px;
+            margin-top: 16px;
+        }
+
+        .section-card {
+            background: #1e1e1e;
+            border: 1px solid #3a3a3a;
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.15s;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-sizing: border-box;
+        }
+
+            .section-card:hover {
+                border-color: #c8a97e;
+            }
+
+            .section-card.selected {
+                border-color: #c8a97e;
+                background: rgba(200, 169, 126, 0.1);
+            }
+
+            .section-card img {
+                width: 100%;
+                height: 150px;
+                object-fit: cover;
+                border-radius: 6px;
+                display: block;
+                background: #111;
+            }
+
+        .card-badges {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .badge-type {
+            background: rgba(200, 169, 126, 0.18);
+            color: #c8a97e;
+            border: 1px solid #c8a97e;
+        }
+
+        .badge-order {
+            background: #2a2a2a;
+            color: #ccc;
+            border: 1px solid #444;
+        }
+
+        .card-title {
+            font-family: 'Cinzel', serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .card-subtitle {
+            font-size: 12px;
+            color: #c8a97e;
+        }
+
+        .card-meta {
+            font-size: 12px;
+            color: #888;
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .empty-msg {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #888;
+        }
+
+        @media (max-width: 860px) {
+            .meta-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .editor-showcase.layout-split {
+                grid-template-columns: 1fr;
+            }
+
+            .image-replace-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .inline-title {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">&larr; Назад в меню</a>
+        <h2 id="editorHeading">Добавить новый блок галереи</h2>
+
+        <form id="galleryForm">
+            <input type="hidden" id="sectionId" value="">
+
+            <!-- Настройки размещения и порядка блока -->
+            <div class="meta-bar">
+                <div class="meta-field">
+                    <label>Тип раздела</label>
+                    <select id="blockType">
+                        <option value="hall" selected>Горизонтальная секция</option>
+                        <option value="kitchen">Вертикальная секция</option>
+                        <option value="overview">Обобщающий с видео</option>
+                    </select>
+                </div>
+                <div class="meta-field">
+                    <label>Порядковый номер</label>
+                    <input type="number" id="sortOrder" value="1" required>
+                </div>
+                <div class="meta-field">
+                    <label>Slug (уникальный ID)</label>
+                    <input type="text" id="slug" placeholder="Например: hall_3 (можно пустым)">
+                </div>
+            </div>
+
+            <!-- Визуальный блок-редактор (как на главной странице) -->
+            <div id="editorShowcase" class="editor-showcase layout-split">
+                <!-- Блок видео (отображается для overview) -->
+                <div class="video-editor-wrap">
+                    <div class="video-preview-box">
+                        <video id="videoPreview" controls muted playsinline></video>
+                    </div>
+                    <input type="text" id="videoUrl" class="inline-field" placeholder="Ссылка на видео (например: /img/promo.mp4 или https://...)">
+                </div>
+
+                <!-- Левая колонка: фото + кнопка "Изменить" + файл + миниатюры -->
+                <div class="editor-media-col">
+                    <div class="showcase-main-photo-wrap">
+                        <img id="mainPhotoPreview" class="showcase-main-photo" src="/img/dish-placeholder.png" alt="">
+                        <div id="mainPhotoCaptionOverlay" class="showcase-photo-caption-preview" style="display: none;"></div>
+                    </div>
+
+                    <div class="image-controls-box">
+                        <div class="image-replace-row">
+                            <button type="button" id="changeImageBtn" class="btn-change-img" style="display: none;">Изменить</button>
+                            <input type="file" id="imageFileInput" class="file-input-inline" accept="image/*">
+                        </div>
+                        <div class="image-meta-row">
+                            <input type="text" id="imageCaptionInput" class="image-caption-input" placeholder="Подпись к картинке...">
+                            <button type="button" id="deleteImageBtn" class="btn-del-img" style="display: none;">Удалить фото</button>
+                        </div>
+                        <div id="imageHint" class="img-hint">
+                            Если новую картинку не выбирать — останется прежняя (или заглушка для нового блока).
+                        </div>
+                    </div>
+
+                    <!-- Миниатюры картинок внутри выбранного раздела -->
+                    <div id="thumbsContainer" class="showcase-thumbs"></div>
+
+                    <!-- Добавить ещё одно фото в существующий раздел -->
+                    <div id="addPhotoBox" class="add-photo-box">
+                        <div class="add-photo-title">+ Добавить ещё фото в этот раздел</div>
+                        <div class="add-photo-row">
+                            <input type="file" id="newExtraPhotoFile" class="file-input-inline" accept="image/*">
+                            <input type="text" id="newExtraPhotoCaption" class="image-caption-input" placeholder="Подпись нового фото">
+                            <button type="button" id="addExtraPhotoBtn" class="btn-add-photo">Добавить</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: все текстовые поля прямо в дизайне главной -->
+                <div class="editor-text-col">
+                    <input type="text" id="subtitle" class="inline-field inline-subtitle" placeholder="НАДЗАГОЛОВОК (НАПРИМЕР: ЗАЛ №1 • ДО 45 ГОСТЕЙ)">
+                    <input type="text" id="title" class="inline-field inline-title" required placeholder="Заголовок раздела">
+                    <textarea id="leadText" class="inline-field inline-lead" rows="3" placeholder="Первый акцентный абзац..."></textarea>
+                    <textarea id="bodyText" class="inline-field inline-body" rows="4" placeholder="Основное описание раздела..."></textarea>
+                    <input type="text" id="highlightText" class="inline-field inline-highlight" placeholder="Выделенная строка-фишка внизу (например: До 45 гостей • Контактная стойка)">
+                </div>
+            </div>
+
+            <div class="editor-actions">
+                <button type="submit" id="createBtn" class="action-btn">Добавить блок</button>
+                <button type="button" id="saveSectionBtn" class="action-btn" style="display: none;">Сохранить изменения блока</button>
+                <button type="button" id="deleteSectionBtn" class="action-btn danger" style="display: none;">Удалить блок</button>
+                <button type="button" id="cancelEditBtn" class="action-btn cancel" style="display: none;">Отменить редактирование</button>
+            </div>
+
+            <div id="status"></div>
+        </form>
+
+        <h3 style="margin-top: 44px;">Текущие разделы галереи</h3>
+
+        <div class="menu-tabs">
+            <button type="button" class="tab-btn active" onclick="filterSections('all', event)">Все</button>
+            <button type="button" class="tab-btn" onclick="filterSections('overview', event)">Обзор</button>
+            <button type="button" class="tab-btn" onclick="filterSections('hall', event)">Залы</button>
+            <button type="button" class="tab-btn" onclick="filterSections('kitchen', event)">Кухня и пиво</button>
+        </div>
+
+        <div id="admin-sections-container">
+            <p class="empty-msg">Загрузка разделов...</p>
+        </div>
+    </div>
+
+    <script>
+        const TYPE_LABELS = {
+            overview: 'Обзор (видео)',
+            hall: 'Зал',
+            kitchen: 'Кухня / Пиво'
+        };
+
+        const form = document.getElementById('galleryForm');
+        const editorHeading = document.getElementById('editorHeading');
+        const editorShowcase = document.getElementById('editorShowcase');
+        const statusBlock = document.getElementById('status');
+
+        const sectionIdInput = document.getElementById('sectionId');
+        const blockTypeSelect = document.getElementById('blockType');
+        const sortOrderInput = document.getElementById('sortOrder');
+        const slugInput = document.getElementById('slug');
+        const subtitleInput = document.getElementById('subtitle');
+        const titleInput = document.getElementById('title');
+        const leadTextInput = document.getElementById('leadText');
+        const bodyTextInput = document.getElementById('bodyText');
+        const highlightTextInput = document.getElementById('highlightText');
+        const videoUrlInput = document.getElementById('videoUrl');
+        const videoPreview = document.getElementById('videoPreview');
+
+        const mainPhotoPreview = document.getElementById('mainPhotoPreview');
+        const mainPhotoCaptionOverlay = document.getElementById('mainPhotoCaptionOverlay');
+        const changeImageBtn = document.getElementById('changeImageBtn');
+        const imageFileInput = document.getElementById('imageFileInput');
+        const imageCaptionInput = document.getElementById('imageCaptionInput');
+        const deleteImageBtn = document.getElementById('deleteImageBtn');
+        const thumbsContainer = document.getElementById('thumbsContainer');
+        const addPhotoBox = document.getElementById('addPhotoBox');
+
+        let allSections = [];
+        let currentFilter = 'all';
+        let editingSectionId = null;
+        let activeImage = null;
+        let tempPreviewUrl = null;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function setStatus(text, color = '#fff') {
+            statusBlock.style.color = color;
+            statusBlock.textContent = text;
+        }
+
+        function syncLayoutClass() {
+            if (blockTypeSelect.value === 'overview') {
+                editorShowcase.classList.remove('layout-split');
+                editorShowcase.classList.add('layout-overview');
+            } else {
+                editorShowcase.classList.remove('layout-overview');
+                editorShowcase.classList.add('layout-split');
+            }
+        }
+
+        function syncVideoPreview() {
+            const url = videoUrlInput.value.trim();
+            if (url) {
+                videoPreview.src = url;
+            } else {
+                videoPreview.removeAttribute('src');
+                videoPreview.load();
+            }
+        }
+
+        function syncCaptionOverlay() {
+            const cap = imageCaptionInput.value.trim();
+            mainPhotoCaptionOverlay.textContent = cap;
+            mainPhotoCaptionOverlay.style.display = cap ? '' : 'none';
+        }
+
+        blockTypeSelect.addEventListener('change', syncLayoutClass);
+        videoUrlInput.addEventListener('change', syncVideoPreview);
+        imageCaptionInput.addEventListener('input', syncCaptionOverlay);
+
+        // Живой предпросмотр выбранной картинки до сохранения
+        imageFileInput.addEventListener('change', () => {
+            if (tempPreviewUrl) {
+                URL.revokeObjectURL(tempPreviewUrl);
+                tempPreviewUrl = null;
+            }
+            if (imageFileInput.files && imageFileInput.files[0]) {
+                tempPreviewUrl = URL.createObjectURL(imageFileInput.files[0]);
+                mainPhotoPreview.src = tempPreviewUrl;
+            } else if (activeImage) {
+                mainPhotoPreview.src = activeImage.imageUrl || '/img/dish-placeholder.png';
+            } else {
+                mainPhotoPreview.src = '/img/dish-placeholder.png';
+            }
+        });
+
+        // === ЗАГРУЗКА И ОТРИСОВКА КАРТОЧЕК ВНИЗУ ===
+
+        async function fetchSections(keepSelectedImageId = null) {
+            const container = document.getElementById('admin-sections-container');
+            try {
+                const response = await fetch('/api/admin/gallery');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                allSections = await response.json();
+                renderSectionsList();
+
+                if (editingSectionId !== null) {
+                    const sec = allSections.find(s => s.id === editingSectionId);
+                    if (sec) {
+                        openSectionInEditor(sec.id, false, keepSelectedImageId);
+                    } else {
+                        resetToCreateMode();
+                    }
+                } else {
+                    // Подставляем следующий порядковый номер для нового блока
+                    const maxOrder = allSections.reduce((m, s) => Math.max(m, Number(s.sortOrder) || 0), 0);
+                    sortOrderInput.value = maxOrder + 1;
+                }
+            } catch (err) {
+                console.warn('Ошибка загрузки галереи:', err);
+                container.innerHTML = '<p class="empty-msg" style="color: #f44336;">Ошибка загрузки разделов галереи.</p>';
+            }
+        }
+
+        function filterSections(filter, event) {
+            currentFilter = filter;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            renderSectionsList();
+        }
+
+        function renderSectionsList() {
+            const container = document.getElementById('admin-sections-container');
+            const filtered = (Array.isArray(allSections) ? allSections : []).filter(sec => {
+                if (currentFilter === 'all') return true;
+                return sec.blockType === currentFilter;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="empty-msg">Разделов пока нет.</p>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(sec => {
+                const imgs = Array.isArray(sec.images) ? sec.images : [];
+                const preview = imgs.length > 0 && imgs[0].imageUrl
+                    ? escapeHtml(imgs[0].imageUrl)
+                    : '/img/dish-placeholder.png';
+                const typeLabel = TYPE_LABELS[sec.blockType] || sec.blockType;
+
+                return `
+                        <div class="section-card ${editingSectionId === sec.id ? 'selected' : ''}"
+                             onclick="openSectionInEditor(${sec.id}, true)">
+                            <img src="${preview}" alt="${escapeHtml(sec.title)}">
+                            <div class="card-badges">
+                                <span class="badge badge-type">${escapeHtml(typeLabel)}</span>
+                                <span class="badge badge-order">Порядок: ${Number(sec.sortOrder) || 0}</span>
+                            </div>
+                            ${sec.subtitle ? `<div class="card-subtitle">${escapeHtml(sec.subtitle)}</div>` : ''}
+                            <div class="card-title">${escapeHtml(sec.title)}</div>
+                            <div class="card-meta">
+                                <span>slug: ${escapeHtml(sec.slug)}</span>
+                                <span>Фото: ${imgs.length}</span>
+                            </div>
+                        </div>
+                    `;
+            }).join('');
+        }
+
+        // === ВЫБОР РАЗДЕЛА И ФОТО В РЕДАКТОРЕ ===
+
+        function selectEditorImage(img) {
+            activeImage = img || null;
+            imageFileInput.value = '';
+            if (tempPreviewUrl) {
+                URL.revokeObjectURL(tempPreviewUrl);
+                tempPreviewUrl = null;
+            }
+
+            if (activeImage) {
+                mainPhotoPreview.src = activeImage.imageUrl || '/img/dish-placeholder.png';
+                imageCaptionInput.value = activeImage.caption || '';
+                changeImageBtn.style.display = 'inline-block';
+                deleteImageBtn.style.display = 'inline-block';
+            } else {
+                mainPhotoPreview.src = '/img/dish-placeholder.png';
+                imageCaptionInput.value = '';
+                changeImageBtn.style.display = 'none';
+                deleteImageBtn.style.display = 'none';
+            }
+
+            syncCaptionOverlay();
+
+            thumbsContainer.querySelectorAll('.showcase-thumb').forEach(btn => {
+                btn.classList.toggle('active', activeImage && Number(btn.dataset.imgId) === activeImage.id);
+            });
+        }
+
+        function renderEditorThumbs(images, preferredImageId = null) {
+            thumbsContainer.innerHTML = '';
+
+            if (!Array.isArray(images) || images.length === 0) {
+                selectEditorImage(null);
+                return;
+            }
+
+            images.forEach(img => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'showcase-thumb';
+                btn.dataset.imgId = img.id;
+                btn.innerHTML = `<img src="${escapeHtml(img.imageUrl || '/img/dish-placeholder.png')}" alt="">`;
+                btn.addEventListener('click', () => selectEditorImage(img));
+                thumbsContainer.appendChild(btn);
+            });
+
+            const target = (preferredImageId !== null && images.find(i => i.id === preferredImageId)) || images[0];
+            selectEditorImage(target);
+        }
+
+        function openSectionInEditor(sectionId, shouldScroll = true, keepImageId = null) {
+            const sec = allSections.find(s => s.id === sectionId);
+            if (!sec) return;
+
+            editingSectionId = sec.id;
+            editorHeading.textContent = `Редактирование блока: ${sec.title}`;
+
+            sectionIdInput.value = sec.id;
+            blockTypeSelect.value = sec.blockType || 'hall';
+            sortOrderInput.value = Number(sec.sortOrder) || 0;
+            slugInput.value = sec.slug || '';
+            subtitleInput.value = sec.subtitle || '';
+            titleInput.value = sec.title || '';
+            leadTextInput.value = sec.leadText || '';
+            bodyTextInput.value = sec.bodyText || '';
+            highlightTextInput.value = sec.highlightText || '';
+            videoUrlInput.value = sec.videoUrl || '';
+
+            syncLayoutClass();
+            syncVideoPreview();
+            renderEditorThumbs(sec.images || [], keepImageId);
+
+            addPhotoBox.style.display = 'flex';
+            document.getElementById('createBtn').style.display = 'none';
+            document.getElementById('saveSectionBtn').style.display = 'block';
+            document.getElementById('deleteSectionBtn').style.display = 'block';
+            document.getElementById('cancelEditBtn').style.display = 'block';
+
+            renderSectionsList();
+
+            if (shouldScroll) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function resetToCreateMode() {
+            editingSectionId = null;
+            activeImage = null;
+            editorHeading.textContent = 'Добавить новый блок галереи';
+
+            form.reset();
+            sectionIdInput.value = '';
+            blockTypeSelect.value = 'hall';
+            const maxOrder = allSections.reduce((m, s) => Math.max(m, Number(s.sortOrder) || 0), 0);
+            sortOrderInput.value = maxOrder + 1;
+
+            syncLayoutClass();
+            syncVideoPreview();
+
+            thumbsContainer.innerHTML = '';
+            selectEditorImage(null);
+            addPhotoBox.style.display = 'none';
+            document.getElementById('newExtraPhotoFile').value = '';
+            document.getElementById('newExtraPhotoCaption').value = '';
+
+            document.getElementById('createBtn').style.display = 'block';
+            document.getElementById('saveSectionBtn').style.display = 'none';
+            document.getElementById('deleteSectionBtn').style.display = 'none';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+
+            setStatus('');
+            renderSectionsList();
+        }
+
+        document.getElementById('cancelEditBtn').addEventListener('click', resetToCreateMode);
+
+        // === ОПЕРАЦИИ С КАРТИНКАМИ ===
+
+        async function updateCurrentImage() {
+            if (!activeImage) return true;
+
+            const formData = new FormData();
+            formData.append('id', activeImage.id);
+            formData.append('caption', imageCaptionInput.value.trim());
+            formData.append('sortOrder', activeImage.sortOrder || 0);
+
+            if (imageFileInput.files && imageFileInput.files[0]) {
+                formData.append('image', imageFileInput.files[0]);
+            }
+
+            const response = await fetch('/api/admin/gallery/image/update', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                setStatus(errText || `Ошибка обновления фото: ${response.status}`, '#f44336');
+                return false;
+            }
+            return true;
+        }
+
+        // Кнопка "Изменить" под картинкой
+        changeImageBtn.addEventListener('click', async () => {
+            if (!activeImage) return;
+            changeImageBtn.disabled = true;
+            setStatus('Обновление картинки...', '#fff');
+
+            try {
+                const currentId = activeImage.id;
+                const ok = await updateCurrentImage();
+                if (ok) {
+                    setStatus('Картинка обновлена!', '#4caf50');
+                    await fetchSections(currentId);
+                }
+            } catch (err) {
+                setStatus('Ошибка сети при обновлении картинки', '#f44336');
+            } finally {
+                changeImageBtn.disabled = false;
+            }
+        });
+
+        // Удалить текущую картинку
+        deleteImageBtn.addEventListener('click', async () => {
+            if (!activeImage) return;
+            if (!confirm('Удалить эту картинку из раздела?')) return;
+
+            setStatus('Удаление фото...', '#fff');
+            try {
+                const response = await fetch(`/api/admin/gallery/image?id=${encodeURIComponent(activeImage.id)}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: activeImage.id })
+                });
+
+                if (response.ok) {
+                    setStatus('Фото удалено', '#4caf50');
+                    await fetchSections();
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка удаления фото: ${response.status}`, '#f44336');
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        // Добавить ещё одно фото в выбранный раздел
+        document.getElementById('addExtraPhotoBtn').addEventListener('click', async () => {
+            if (!editingSectionId) return;
+            const fileInput = document.getElementById('newExtraPhotoFile');
+            const captionInput = document.getElementById('newExtraPhotoCaption');
+
+            if (!fileInput.files || !fileInput.files[0]) {
+                alert('Выберите файл изображения для добавления.');
+                return;
+            }
+
+            const sec = allSections.find(s => s.id === editingSectionId);
+            const nextOrder = sec && Array.isArray(sec.images) ? sec.images.length + 1 : 1;
+
+            const formData = new FormData();
+            formData.append('sectionId', editingSectionId);
+            formData.append('caption', captionInput.value.trim());
+            formData.append('sortOrder', nextOrder);
+            formData.append('image', fileInput.files[0]);
+
+            setStatus('Загрузка нового фото...', '#fff');
+            try {
+                const response = await fetch('/api/admin/gallery/image', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const createdImg = await response.json();
+                    fileInput.value = '';
+                    captionInput.value = '';
+                    setStatus('Фото добавлено в раздел!', '#4caf50');
+                    await fetchSections(createdImg.id);
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка добавления фото: ${response.status}`, '#f44336');
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        // === ОПЕРАЦИИ С РАЗДЕЛОМ ===
+
+        // Создание нового блока
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (editingSectionId !== null) return;
+
+            setStatus('Создание блока...', '#fff');
+            const formData = new FormData();
+            formData.append('blockType', blockTypeSelect.value);
+            formData.append('sortOrder', sortOrderInput.value);
+            formData.append('slug', slugInput.value.trim());
+            formData.append('subtitle', subtitleInput.value.trim());
+            formData.append('title', titleInput.value.trim());
+            formData.append('leadText', leadTextInput.value.trim());
+            formData.append('bodyText', bodyTextInput.value.trim());
+            formData.append('highlightText', highlightTextInput.value.trim());
+            formData.append('videoUrl', videoUrlInput.value.trim());
+            formData.append('caption', imageCaptionInput.value.trim());
+
+            if (imageFileInput.files && imageFileInput.files[0]) {
+                formData.append('image', imageFileInput.files[0]);
+            }
+
+            try {
+                const response = await fetch('/api/admin/gallery', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    resetToCreateMode();
+                    setStatus('Новый блок успешно добавлен!', '#4caf50');
+                    await fetchSections();
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        // Сохранение изменений редактируемого блока
+        document.getElementById('saveSectionBtn').addEventListener('click', async () => {
+            if (!editingSectionId) return;
+            if (!form.reportValidity()) return;
+
+            setStatus('Сохранение изменений...', '#fff');
+            try {
+                // Если пользователь выбрал новый файл или поменял подпись, но нажал сразу "Сохранить блок" — сохраним и картинку
+                if (activeImage && ((imageFileInput.files && imageFileInput.files[0]) || imageCaptionInput.value.trim() !== (activeImage.caption || ''))) {
+                    const imgOk = await updateCurrentImage();
+                    if (!imgOk) return;
+                }
+
+                const payload = {
+                    id: editingSectionId,
+                    slug: slugInput.value.trim(),
+                    blockType: blockTypeSelect.value,
+                    subtitle: subtitleInput.value.trim(),
+                    title: titleInput.value.trim(),
+                    leadText: leadTextInput.value.trim(),
+                    bodyText: bodyTextInput.value.trim(),
+                    highlightText: highlightTextInput.value.trim(),
+                    videoUrl: videoUrlInput.value.trim(),
+                    sortOrder: Number(sortOrderInput.value) || 0
+                };
+
+                const response = await fetch('/api/admin/gallery', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    const keepImgId = activeImage ? activeImage.id : null;
+                    setStatus('Блок успешно обновлён!', '#4caf50');
+                    await fetchSections(keepImgId);
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        // Удаление блока
+        document.getElementById('deleteSectionBtn').addEventListener('click', async () => {
+            if (!editingSectionId) return;
+            if (!confirm('Удалить этот раздел галереи вместе со всеми его фотографиями?')) return;
+
+            setStatus('Удаление блока...', '#fff');
+            try {
+                const response = await fetch(`/api/admin/gallery?id=${encodeURIComponent(editingSectionId)}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: editingSectionId })
+                });
+
+                if (response.ok) {
+                    resetToCreateMode();
+                    setStatus('Блок удалён!', '#4caf50');
+                    await fetchSections();
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            syncLayoutClass();
+            fetchSections();
+        });
+    </script>
+</body>
+</html>

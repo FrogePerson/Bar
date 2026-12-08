@@ -59,3 +59,110 @@ std::vector<GallerySection> GalleryRepository::SelectAllSections() {
 
     return sections;
 }
+
+bool GalleryRepository::AddSection(GallerySection& section) {
+    auto client = drogon::app().getDbClient();
+    auto trans = client->newTransaction();
+
+    auto secRes = trans->execSqlSync(
+        "INSERT INTO gallery_sections "
+        "(slug, block_type, subtitle, title, lead_text, body_text, highlight_text, video_url, sort_order) "
+        "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) "
+        "RETURNING id",
+        section.slug,
+        section.blockType,
+        section.subtitle,
+        section.title,
+        section.leadText,
+        section.bodyText,
+        section.highlightText,
+        section.videoUrl,
+        section.sortOrder
+    );
+
+    if (secRes.empty()) {
+        trans->rollback();
+        return false;
+    }
+
+    section.id = secRes[0]["id"].as<int>();
+
+    for (auto& img : section.images) {
+        img.sectionId = section.id;
+        auto imgRes = trans->execSqlSync(
+            "INSERT INTO gallery_images (section_id, image_url, caption, sort_order) "
+            "VALUES ($1, $2, $3, $4) "
+            "RETURNING id",
+            img.sectionId, img.imageUrl, img.caption, img.sortOrder
+        );
+        if (!imgRes.empty()) {
+            img.id = imgRes[0]["id"].as<int>();
+        }
+    }
+
+    return true;
+}
+
+bool GalleryRepository::UpdateSection(const GallerySection& section) {
+    auto client = drogon::app().getDbClient();
+    auto res = client->execSqlSync(
+        "UPDATE gallery_sections "
+        "SET slug = $1, block_type = $2, subtitle = $3, title = $4, "
+        "    lead_text = $5, body_text = $6, highlight_text = $7, "
+        "    video_url = $8, sort_order = $9 "
+        "WHERE id = $10",
+        section.slug,
+        section.blockType,
+        section.subtitle,
+        section.title,
+        section.leadText,
+        section.bodyText,
+        section.highlightText,
+        section.videoUrl,
+        section.sortOrder,
+        section.id
+    );
+    return res.affectedRows() > 0;
+}
+
+bool GalleryRepository::DeleteSection(int id) {
+    auto client = drogon::app().getDbClient();
+    auto res = client->execSqlSync("DELETE FROM gallery_sections WHERE id = $1", id);
+    return res.affectedRows() > 0;
+}
+
+bool GalleryRepository::AddImage(GalleryImage& image) {
+    auto client = drogon::app().getDbClient();
+    auto res = client->execSqlSync(
+        "INSERT INTO gallery_images (section_id, image_url, caption, sort_order) "
+        "VALUES ($1, $2, $3, $4) "
+        "RETURNING id",
+        image.sectionId, image.imageUrl, image.caption, image.sortOrder
+    );
+
+    if (res.empty()) {
+        return false;
+    }
+
+    image.id = res[0]["id"].as<int>();
+    return true;
+}
+
+bool GalleryRepository::UpdateImage(const GalleryImage& image) {
+    auto client = drogon::app().getDbClient();
+    auto res = client->execSqlSync(
+        "UPDATE gallery_images "
+        "SET image_url = CASE WHEN $1 <> '' THEN $1 ELSE image_url END, "
+        "    caption = $2, "
+        "    sort_order = $3 "
+        "WHERE id = $4",
+        image.imageUrl, image.caption, image.sortOrder, image.id
+    );
+    return res.affectedRows() > 0;
+}
+
+bool GalleryRepository::DeleteImage(int imageId) {
+    auto client = drogon::app().getDbClient();
+    auto res = client->execSqlSync("DELETE FROM gallery_images WHERE id = $1", imageId);
+    return res.affectedRows() > 0;
+}
