@@ -218,6 +218,7 @@ h1, h2, h3, .logo {
     border-radius: 8px;
     overflow: hidden;
     transition: transform 0.3s, border-color 0.3s;
+    cursor: zoom-in;
 }
 
 .menu-card:hover {
@@ -1006,6 +1007,7 @@ h1, h2, h3, .logo {
     color: #c8a97e;
     font-size: 14px;
     text-align: center;
+    white-space: pre-line;
 }
 
 .lightbox-close {

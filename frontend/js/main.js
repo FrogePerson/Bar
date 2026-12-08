@@ -70,7 +70,7 @@ function renderMenu(dishes) {
         const description = dish.description ? escapeHtml(dish.description) : '';
 
         return `
-            <div class="menu-card">
+            <div class="menu-card" onclick="openDishLightbox(this)">
                 <img class="menu-img" 
                      src="${imageUrl}" 
                      alt="${name}" 
@@ -866,6 +866,20 @@ function openGalleryLightboxFromCard(wrapEl) {
     lightbox.classList.add('open');
 }
 
+function openDishLightbox(cardEl) {
+    const img = cardEl.querySelector('.menu-img');
+    const lightbox = document.getElementById('galleryLightbox');
+    if (!img || !lightbox || img.style.visibility === 'hidden') return;
+
+    const name = cardEl.querySelector('.dish-name')?.textContent || '';
+    const cost = cardEl.querySelector('.dish-cost')?.textContent || '';
+    const desc = cardEl.querySelector('.dish-desc')?.textContent || '';
+
+    const header = [name, cost].filter(Boolean).join(' — ');
+    document.getElementById('lightboxImg').src = img.src;
+    document.getElementById('lightboxCaption').textContent = [header, desc].filter(Boolean).join('\n');
+    lightbox.classList.add('open');
+}
 function closeGalleryLightbox(event) {
     const lightbox = document.getElementById('galleryLightbox');
     if (!lightbox) return;
