@@ -1,0 +1,454 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Редактирование заглавного фото</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111;
+            color: #fff;
+            padding: 20px;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            color: #c8a97e;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            color: #c8a97e;
+            text-align: center;
+            margin: 0 0 22px 0;
+        }
+
+        .section-block {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+
+        .section-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .section-title {
+            color: #aaa;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0;
+        }
+
+        .toggle-overlay-btn {
+            width: auto;
+            padding: 6px 12px;
+            font-size: 12px;
+            background: #222;
+            color: #c8a97e;
+            border: 1px solid #444;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        /* Превью заглавного фото в формате шапки главной */
+        .hero-preview {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #0d0d0d;
+            border: 1px solid #333;
+        }
+
+            .hero-preview img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+        .hero-preview-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.72));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        .hero-preview.raw-mode .hero-preview-overlay {
+            opacity: 0;
+        }
+
+        .preview-sub {
+            color: #c8a97e;
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .preview-h1 {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(16px, 3vw, 26px);
+            margin: 0;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .photo-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #888;
+            flex-wrap: wrap;
+        }
+
+        .photo-path {
+            font-family: monospace;
+            color: #ccc;
+            word-break: break-all;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .badge-custom {
+            background: rgba(76, 175, 80, 0.18);
+            color: #4caf50;
+            border: 1px solid #4caf50;
+        }
+
+        .badge-default {
+            background: rgba(200, 169, 126, 0.18);
+            color: #c8a97e;
+            border: 1px solid #c8a97e;
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button.action-btn {
+            flex: 1;
+            min-width: 160px;
+            width: 100%;
+            padding: 14px;
+            background: #222;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+            button.action-btn:hover:not(:disabled) {
+                border-color: #c8a97e;
+            }
+
+            button.action-btn:active:not(:disabled) {
+                transform: scale(0.98);
+            }
+
+            button.action-btn:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
+        button.primary {
+            background: #c8a97e;
+            color: #000;
+            border-color: #c8a97e;
+        }
+
+        button.danger {
+            background: #2a1616;
+            border-color: #a33;
+            color: #ff8a80;
+        }
+
+            button.danger:hover:not(:disabled) {
+                background: #3a1a1a;
+                border-color: #f44336;
+            }
+
+        button.cancel {
+            background: #333;
+            border-color: #555;
+            color: #fff;
+        }
+
+        #status {
+            margin-top: 14px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">&larr; Назад в меню</a>
+        <h2>Заглавное фото</h2>
+
+        <div class="section-block">
+            <div class="section-header-row">
+                <div class="section-title" id="previewLabel">Текущее заглавное фото</div>
+                <button type="button" id="toggleOverlayBtn" class="toggle-overlay-btn">Скрыть текст шапки</button>
+            </div>
+
+            <div id="heroPreview" class="hero-preview">
+                <img id="photoPreviewImg" src="/img/i.png" alt="Заглавное фото">
+                <div class="hero-preview-overlay">
+                    <span class="preview-sub">Атмосфера, крафт и гастрономия</span>
+                    <h1 class="preview-h1">ЛЕГЕНДАРНЫЕ ВЕЧЕРА И КРАФТОВОЕ ПИВО</h1>
+                </div>
+            </div>
+
+            <div class="photo-meta">
+                <span class="photo-path" id="currentPathText">Загрузка...</span>
+                <span id="photoBadge" class="badge badge-default">Стандартное</span>
+            </div>
+        </div>
+
+        <div class="section-block">
+            <div class="section-title" style="margin-bottom: 12px;">Загрузить новое фото</div>
+            <form id="mainPhotoForm">
+                <input type="file" id="imageInput" name="image" accept="image/*" class="file-input" required>
+
+                <div class="btn-group">
+                    <div class="btn-row">
+                        <button type="submit" id="saveBtn" class="action-btn primary" disabled>Сохранить фото</button>
+                        <button type="button" id="cancelPreviewBtn" class="action-btn cancel" style="display: none;">Отменить выбор</button>
+                    </div>
+                    <button type="button" id="deleteBtn" class="action-btn danger" disabled>Удалить фото (вернуть стандартное)</button>
+                </div>
+            </form>
+
+            <div id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        const heroPreview = document.getElementById('heroPreview');
+        const toggleOverlayBtn = document.getElementById('toggleOverlayBtn');
+        const previewLabel = document.getElementById('previewLabel');
+        const photoPreviewImg = document.getElementById('photoPreviewImg');
+        const currentPathText = document.getElementById('currentPathText');
+        const photoBadge = document.getElementById('photoBadge');
+
+        const form = document.getElementById('mainPhotoForm');
+        const imageInput = document.getElementById('imageInput');
+        const saveBtn = document.getElementById('saveBtn');
+        const cancelPreviewBtn = document.getElementById('cancelPreviewBtn');
+        const deleteBtn = document.getElementById('deleteBtn');
+        const statusBlock = document.getElementById('status');
+
+        let currentPhotoUrl = '/img/i.png';
+        let isDefaultPhoto = true;
+        let tempObjectUrl = null;
+
+        function setStatus(text = '', color = '#fff') {
+            statusBlock.style.color = color;
+            statusBlock.textContent = text;
+        }
+
+        function clearTempPreview() {
+            if (tempObjectUrl) {
+                URL.revokeObjectURL(tempObjectUrl);
+                tempObjectUrl = null;
+            }
+        }
+
+        function applyServerState(data) {
+            currentPhotoUrl = (data && data.imageUrl) ? data.imageUrl : '/img/i.png';
+            isDefaultPhoto = Boolean(data && data.isDefault);
+
+            clearTempPreview();
+            imageInput.value = '';
+            photoPreviewImg.src = currentPhotoUrl;
+            previewLabel.textContent = 'Текущее заглавное фото';
+            currentPathText.textContent = currentPhotoUrl;
+
+            if (isDefaultPhoto) {
+                photoBadge.textContent = 'Стандартное';
+                photoBadge.className = 'badge badge-default';
+                deleteBtn.disabled = true;
+            } else {
+                photoBadge.textContent = 'Пользовательское';
+                photoBadge.className = 'badge badge-custom';
+                deleteBtn.disabled = false;
+            }
+
+            saveBtn.disabled = true;
+            cancelPreviewBtn.style.display = 'none';
+        }
+
+        async function loadCurrentPhoto() {
+            try {
+                const response = await fetch('/api/admin/mainPhoto');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                applyServerState(data);
+            } catch (err) {
+                console.warn('Не удалось загрузить заглавное фото:', err);
+                setStatus('Ошибка загрузки текущего фото', '#f44336');
+            }
+        }
+
+        // Переключатель текста шапки поверх превью
+        toggleOverlayBtn.addEventListener('click', () => {
+            const isRaw = heroPreview.classList.toggle('raw-mode');
+            toggleOverlayBtn.textContent = isRaw ? 'Показать текст шапки' : 'Скрыть текст шапки';
+        });
+
+        // Предпросмотр выбранного файла до отправки
+        imageInput.addEventListener('change', () => {
+            clearTempPreview();
+            if (imageInput.files && imageInput.files[0]) {
+                tempObjectUrl = URL.createObjectURL(imageInput.files[0]);
+                photoPreviewImg.src = tempObjectUrl;
+                previewLabel.textContent = 'Предпросмотр нового фото (не сохранено)';
+                saveBtn.disabled = false;
+                cancelPreviewBtn.style.display = 'block';
+                setStatus('');
+            } else {
+                photoPreviewImg.src = currentPhotoUrl;
+                previewLabel.textContent = 'Текущее заглавное фото';
+                saveBtn.disabled = true;
+                cancelPreviewBtn.style.display = 'none';
+            }
+        });
+
+        cancelPreviewBtn.addEventListener('click', () => {
+            clearTempPreview();
+            imageInput.value = '';
+            photoPreviewImg.src = currentPhotoUrl;
+            previewLabel.textContent = 'Текущее заглавное фото';
+            saveBtn.disabled = true;
+            cancelPreviewBtn.style.display = 'none';
+            setStatus('');
+        });
+
+        // Сохранить новое фото
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!imageInput.files || !imageInput.files[0]) return;
+
+            saveBtn.disabled = true;
+            deleteBtn.disabled = true;
+            setStatus('Загрузка фото...', '#fff');
+
+            const formData = new FormData();
+            formData.append('image', imageInput.files[0]);
+
+            try {
+                const response = await fetch('/api/admin/mainPhoto', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    applyServerState(data);
+                    setStatus('Заглавное фото обновлено!', '#4caf50');
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
+                    saveBtn.disabled = false;
+                    deleteBtn.disabled = isDefaultPhoto;
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+                saveBtn.disabled = false;
+                deleteBtn.disabled = isDefaultPhoto;
+            }
+        });
+
+        // Удалить текущее и вернуть стандартное
+        deleteBtn.addEventListener('click', async () => {
+            if (isDefaultPhoto) return;
+            if (!confirm('Удалить текущее заглавное фото и вернуть стандартное?')) return;
+
+            saveBtn.disabled = true;
+            deleteBtn.disabled = true;
+            setStatus('Удаление...', '#fff');
+
+            try {
+                const response = await fetch('/api/admin/mainPhoto', { method: 'DELETE' });
+                if (response.ok) {
+                    const data = await response.json();
+                    applyServerState(data);
+                    setStatus('Возвращено стандартное фото', '#c8a97e');
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
+                    deleteBtn.disabled = isDefaultPhoto;
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+                deleteBtn.disabled = isDefaultPhoto;
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', loadCurrentPhoto);
+    </script>
+</body>
+</html>

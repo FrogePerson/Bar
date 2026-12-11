@@ -226,3 +226,14 @@ CREATE TABLE IF NOT EXISTS bookings (
 CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_bookings_user_number ON bookings (user_number, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_bookings_start_time ON bookings (start_time DESC);
+
+
+CREATE TABLE IF NOT EXISTS main_photo (
+    id SERIAL PRIMARY KEY,
+    image_url VARCHAR(512) NOT NULL DEFAULT '/img/i.png',
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+INSERT INTO main_photo (id, image_url)
+VALUES (1, '/img/i.png')
+ON CONFLICT (id) DO NOTHING;

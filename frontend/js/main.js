@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     fetchEvents();
     fetchGallery();
+    fetchMainPhoto();
     
     // Загружаем категорию 'all' по умолчанию
     fetchMenu('all'); 
@@ -891,3 +892,19 @@ function closeGalleryLightbox(event) {
 document.addEventListener('DOMContentLoaded', () => {
     fetchGallery();
 });
+
+async function fetchMainPhoto() {
+    const hero = document.querySelector('.hero');
+    if (!hero) return;
+
+    try {
+        const response = await fetch('/api/mainPhoto');
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data && data.imageUrl) {
+            hero.style.backgroundImage = `url('${data.imageUrl}')`;
+        }
+    } catch (err) {
+        console.warn('Не удалось загрузить заглавное фото:', err);
+    }
+}
