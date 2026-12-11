@@ -1,0 +1,483 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Редактирование логотипа</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111;
+            color: #fff;
+            padding: 20px;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            color: #c8a97e;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            color: #c8a97e;
+            text-align: center;
+            margin: 0 0 22px 0;
+        }
+
+        .section-block {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+
+        .section-title {
+            color: #aaa;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0 0 14px 0;
+        }
+
+        /* Превью шапки (ПК и мобилка) */
+        .preview-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .preview-box {
+            background: #111;
+            border: 1px solid #2c2c2c;
+            border-radius: 8px;
+            padding: 14px 18px;
+        }
+
+        .preview-caption {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        .mock-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .mock-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+            text-decoration: none;
+            font-family: 'Cinzel', serif;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            font-size: 24px;
+        }
+
+        .mock-logo-img {
+            width: 90px;
+            height: 90px;
+            min-width: 90px;
+            min-height: 90px;
+            object-fit: cover;
+            object-position: center;
+            flex-shrink: 0;
+            display: block;
+            border-radius: 6px;
+            background: #222;
+        }
+
+        .mock-header.mobile .mock-logo {
+            font-size: 20px;
+            gap: 8px;
+        }
+
+        .mock-header.mobile .mock-logo-img {
+            width: 60px;
+            height: 60px;
+            min-width: 60px;
+            min-height: 60px;
+        }
+
+        .mock-nav {
+            display: flex;
+            gap: 14px;
+            color: #777;
+            font-size: 13px;
+        }
+
+        .mock-btn {
+            padding: 8px 14px;
+            background: #c8a97e;
+            color: #000;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .photo-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            font-size: 13px;
+            color: #888;
+            flex-wrap: wrap;
+        }
+
+        .photo-path {
+            font-family: monospace;
+            color: #ccc;
+            word-break: break-all;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .badge-custom {
+            background: rgba(76, 175, 80, 0.18);
+            color: #4caf50;
+            border: 1px solid #4caf50;
+        }
+
+        .badge-default {
+            background: rgba(200, 169, 126, 0.18);
+            color: #c8a97e;
+            border: 1px solid #c8a97e;
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button.action-btn {
+            flex: 1;
+            min-width: 160px;
+            width: 100%;
+            padding: 14px;
+            background: #222;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+            button.action-btn:hover:not(:disabled) {
+                border-color: #c8a97e;
+            }
+
+            button.action-btn:active:not(:disabled) {
+                transform: scale(0.98);
+            }
+
+            button.action-btn:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
+        button.primary {
+            background: #c8a97e;
+            color: #000;
+            border-color: #c8a97e;
+        }
+
+        button.danger {
+            background: #2a1616;
+            border-color: #a33;
+            color: #ff8a80;
+        }
+
+            button.danger:hover:not(:disabled) {
+                background: #3a1a1a;
+                border-color: #f44336;
+            }
+
+        button.cancel {
+            background: #333;
+            border-color: #555;
+            color: #fff;
+        }
+
+        #status {
+            margin-top: 14px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .mock-nav {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">&larr; Назад в меню</a>
+        <h2>Логотип сайта</h2>
+
+        <div class="section-block">
+            <div class="section-title" id="previewLabel">Текущий логотип</div>
+
+            <div class="preview-grid">
+                <div class="preview-box">
+                    <div class="preview-caption">ПК (90 × 90 px)</div>
+                    <div class="mock-header">
+                        <div class="mock-logo">
+                            <img class="mock-logo-img js-logo-preview" src="/img/vaz10.jpeg" alt="Бар 12.8">
+                            <span>Бар 12.8</span>
+                        </div>
+                        <div class="mock-nav">
+                            <span>О нас</span>
+                            <span>Афиша</span>
+                            <span>Меню</span>
+                            <span>Интерьер</span>
+                        </div>
+                        <div class="mock-btn">Бронирование</div>
+                    </div>
+                </div>
+
+                <div class="preview-box">
+                    <div class="preview-caption">Телефон (60 × 60 px)</div>
+                    <div class="mock-header mobile">
+                        <div class="mock-logo">
+                            <img class="mock-logo-img js-logo-preview" src="/img/vaz10.jpeg" alt="Бар 12.8">
+                            <span>Бар 12.8</span>
+                        </div>
+                        <div class="mock-btn">Бронирование</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="photo-meta">
+                <span class="photo-path" id="currentPathText">Загрузка...</span>
+                <span id="photoBadge" class="badge badge-default">Стандартный</span>
+            </div>
+        </div>
+
+        <div class="section-block">
+            <div class="section-title">Загрузить новый логотип</div>
+            <form id="logoForm">
+                <input type="file" id="imageInput" name="image" accept="image/*" class="file-input" required>
+
+                <div class="btn-group">
+                    <div class="btn-row">
+                        <button type="submit" id="saveBtn" class="action-btn primary" disabled>Сохранить логотип</button>
+                        <button type="button" id="cancelPreviewBtn" class="action-btn cancel" style="display: none;">Отменить выбор</button>
+                    </div>
+                    <button type="button" id="deleteBtn" class="action-btn danger" disabled>Удалить логотип (вернуть стандартный)</button>
+                </div>
+            </form>
+
+            <div id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        const previewLabel = document.getElementById('previewLabel');
+        const previewImgs = document.querySelectorAll('.js-logo-preview');
+        const currentPathText = document.getElementById('currentPathText');
+        const photoBadge = document.getElementById('photoBadge');
+
+        const form = document.getElementById('logoForm');
+        const imageInput = document.getElementById('imageInput');
+        const saveBtn = document.getElementById('saveBtn');
+        const cancelPreviewBtn = document.getElementById('cancelPreviewBtn');
+        const deleteBtn = document.getElementById('deleteBtn');
+        const statusBlock = document.getElementById('status');
+
+        let currentLogoUrl = '/img/vaz10.jpeg';
+        let isDefaultLogo = true;
+        let tempObjectUrl = null;
+
+        function setPreviewSrc(src) {
+            previewImgs.forEach(img => { img.src = src; });
+        }
+
+        function setStatus(text = '', color = '#fff') {
+            statusBlock.style.color = color;
+            statusBlock.textContent = text;
+        }
+
+        function clearTempPreview() {
+            if (tempObjectUrl) {
+                URL.revokeObjectURL(tempObjectUrl);
+                tempObjectUrl = null;
+            }
+        }
+
+        function applyServerState(data) {
+            currentLogoUrl = (data && data.imageUrl) ? data.imageUrl : '/img/vaz10.jpeg';
+            isDefaultLogo = Boolean(data && data.isDefault);
+
+            clearTempPreview();
+            imageInput.value = '';
+            setPreviewSrc(currentLogoUrl);
+            previewLabel.textContent = 'Текущий логотип';
+            currentPathText.textContent = currentLogoUrl;
+
+            if (isDefaultLogo) {
+                photoBadge.textContent = 'Стандартный';
+                photoBadge.className = 'badge badge-default';
+                deleteBtn.disabled = true;
+            } else {
+                photoBadge.textContent = 'Пользовательский';
+                photoBadge.className = 'badge badge-custom';
+                deleteBtn.disabled = false;
+            }
+
+            saveBtn.disabled = true;
+            cancelPreviewBtn.style.display = 'none';
+        }
+
+        async function loadCurrentLogo() {
+            try {
+                const response = await fetch('/api/admin/logo');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                applyServerState(data);
+            } catch (err) {
+                console.warn('Не удалось загрузить логотип:', err);
+                setStatus('Ошибка загрузки текущего логотипа', '#f44336');
+            }
+        }
+
+        imageInput.addEventListener('change', () => {
+            clearTempPreview();
+            if (imageInput.files && imageInput.files[0]) {
+                tempObjectUrl = URL.createObjectURL(imageInput.files[0]);
+                setPreviewSrc(tempObjectUrl);
+                previewLabel.textContent = 'Предпросмотр нового логотипа (не сохранено)';
+                saveBtn.disabled = false;
+                cancelPreviewBtn.style.display = 'block';
+                setStatus('');
+            } else {
+                setPreviewSrc(currentLogoUrl);
+                previewLabel.textContent = 'Текущий логотип';
+                saveBtn.disabled = true;
+                cancelPreviewBtn.style.display = 'none';
+            }
+        });
+
+        cancelPreviewBtn.addEventListener('click', () => {
+            clearTempPreview();
+            imageInput.value = '';
+            setPreviewSrc(currentLogoUrl);
+            previewLabel.textContent = 'Текущий логотип';
+            saveBtn.disabled = true;
+            cancelPreviewBtn.style.display = 'none';
+            setStatus('');
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!imageInput.files || !imageInput.files[0]) return;
+
+            saveBtn.disabled = true;
+            deleteBtn.disabled = true;
+            setStatus('Загрузка логотипа...', '#fff');
+
+            const formData = new FormData();
+            formData.append('image', imageInput.files[0]);
+
+            try {
+                const response = await fetch('/api/admin/logo', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    applyServerState(data);
+                    setStatus('Логотип обновлён!', '#4caf50');
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
+                    saveBtn.disabled = false;
+                    deleteBtn.disabled = isDefaultLogo;
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+                saveBtn.disabled = false;
+                deleteBtn.disabled = isDefaultLogo;
+            }
+        });
+
+        deleteBtn.addEventListener('click', async () => {
+            if (isDefaultLogo) return;
+            if (!confirm('Удалить текущий логотип и вернуть стандартный?')) return;
+
+            saveBtn.disabled = true;
+            deleteBtn.disabled = true;
+            setStatus('Удаление...', '#fff');
+
+            try {
+                const response = await fetch('/api/admin/logo', { method: 'DELETE' });
+                if (response.ok) {
+                    const data = await response.json();
+                    applyServerState(data);
+                    setStatus('Возвращён стандартный логотип', '#c8a97e');
+                } else {
+                    const errText = await response.text();
+                    setStatus(errText || `Ошибка сервера: ${response.status}`, '#f44336');
+                    deleteBtn.disabled = isDefaultLogo;
+                }
+            } catch (err) {
+                setStatus('Ошибка сети', '#f44336');
+                deleteBtn.disabled = isDefaultLogo;
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', loadCurrentLogo);
+    </script>
+</body>
+</html>

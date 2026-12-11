@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchEvents();
     fetchGallery();
     fetchMainPhoto();
+    fetchLogo();
     
     // Загружаем категорию 'all' по умолчанию
     fetchMenu('all'); 
@@ -906,5 +907,22 @@ async function fetchMainPhoto() {
         }
     } catch (err) {
         console.warn('Не удалось загрузить заглавное фото:', err);
+    }
+}
+async function fetchLogo() {
+    const logoImgs = document.querySelectorAll('.logo-img');
+    if (logoImgs.length === 0) return;
+
+    try {
+        const response = await fetch('/api/logo');
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data && data.imageUrl) {
+            logoImgs.forEach(img => {
+                img.src = data.imageUrl;
+            });
+        }
+    } catch (err) {
+        console.warn('Не удалось загрузить логотип:', err);
     }
 }

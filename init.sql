@@ -237,3 +237,13 @@ CREATE TABLE IF NOT EXISTS main_photo (
 INSERT INTO main_photo (id, image_url)
 VALUES (1, '/img/i.png')
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS site_logo (
+    id SERIAL PRIMARY KEY,
+    image_url VARCHAR(512) NOT NULL DEFAULT '/img/vaz10.jpeg',
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+INSERT INTO site_logo (id, image_url)
+VALUES (1, '/img/vaz10.jpeg')
+ON CONFLICT (id) DO NOTHING;

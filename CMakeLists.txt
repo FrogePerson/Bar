@@ -25,6 +25,8 @@ add_executable(${PROJECT_NAME}
     BookingController.cpp
     MainPhotoRepository.cpp
     MainPhotoController.cpp
+    LogoController.cpp
+    LogoRepository.cpp
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Drogon::Drogon)
