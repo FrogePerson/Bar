@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchLogo();
     
     // Загружаем категорию 'all' по умолчанию
-    fetchMenu('all'); 
+    fetchMenu('top'); 
 });
 
 // Экранирование HTML
@@ -26,19 +26,39 @@ function escapeHtml(str) {
 }
 
 // ---------------------------------------------------
-// ЛОГИКА МЕНЮ 
+// ЛОГИКА МЕНЮ
 // ---------------------------------------------------
+const LIKED_STORAGE_KEY = 'bar_liked_dishes';
 
-// Запрашиваем меню с бэкенда с передачей категории
-async function fetchMenu(category = 'all') {
+const EMPTY_HEART_SVG = `
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+    </svg>`;
+
+function getLikedDishIds() {
+    try {
+        const raw = localStorage.getItem(LIKED_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(parsed) ? parsed.map(Number) : []);
+    } catch (_) {
+        return new Set();
+    }
+}
+
+function saveLikedDishIds(idSet) {
+    try {
+        localStorage.setItem(LIKED_STORAGE_KEY, JSON.stringify([...idSet]));
+    } catch (_) { }
+}
+
+async function fetchMenu(category = 'top') {
     const regularContainer = document.getElementById('menu-regular-container') || document.getElementById('menu-container');
     const topContainer = document.getElementById('menu-top-container');
 
     try {
-        // Отправляем GET-запрос с query-параметром (например, /api/menu?category=kitchen)
         const response = await fetch(`/api/menu?category=${encodeURIComponent(category)}`);
         if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
-        
+
         const dishes = await response.json();
         renderMenu(dishes);
     } catch (err) {
@@ -48,9 +68,7 @@ async function fetchMenu(category = 'all') {
     }
 }
 
-// Разделение массива и отрисовка
 function renderMenu(dishes) {
-    // Если id "menu-regular-container" еще нет в HTML, используем старый "menu-container" для обратной совместимости
     const regularContainer = document.getElementById('menu-regular-container') || document.getElementById('menu-container');
     const topContainer = document.getElementById('menu-top-container');
 
@@ -60,22 +78,26 @@ function renderMenu(dishes) {
         return;
     }
 
-    // Фильтруем на основе поля recommended (или is_top, смотря как назвали в C++)
-    const topDishes = dishes.filter(d => d.recommended === true);
-    const regularDishes = dishes.filter(d => d.recommended !== true);
+    const likedIds = getLikedDishIds();
 
-    // Функция-шаблон для генерации одной карточки
     const createCard = (dish) => {
         const imageUrl = (dish.imageUrl || dish.image_url) ? escapeHtml(dish.imageUrl || dish.image_url) : 'img/dish-placeholder.png';
         const name = dish.name ? escapeHtml(dish.name) : 'Без названия';
         const cost = Number(dish.cost) || 0;
         const description = dish.description ? escapeHtml(dish.description) : '';
+        const isLiked = likedIds.has(Number(dish.id));
 
         return `
             <div class="menu-card" onclick="openDishLightbox(this)">
-                <img class="menu-img" 
-                     src="${imageUrl}" 
-                     alt="${name}" 
+                <button type="button"
+                        class="like-btn ${isLiked ? 'liked' : ''}"
+                        aria-label="Нравится"
+                        onclick="toggleDishLike(event, ${Number(dish.id)}, this)">
+                    ${isLiked ? '❤️' : EMPTY_HEART_SVG}
+                </button>
+                <img class="menu-img"
+                     src="${imageUrl}"
+                     alt="${name}"
                      loading="lazy"
                      onerror="this.onerror=null; this.style.visibility='hidden';">
                 <div class="menu-info">
@@ -89,24 +111,56 @@ function renderMenu(dishes) {
         `;
     };
 
-    // Отрисовываем
     if (regularContainer) {
-    regularContainer.innerHTML = dishes.map(createCard).join('');
+        regularContainer.innerHTML = dishes.map(createCard).join('');
     }
 }
 
-// Вызывается при клике на вкладки меню (из HTML: onclick="filterMenu('kitchen', event)")
+async function toggleDishLike(event, dishId, btnEl) {
+    event.stopPropagation(); // Не открываем лайтбокс при клике на сердечко
+
+    if (btnEl.disabled) return;
+    btnEl.disabled = true;
+
+    const likedIds = getLikedDishIds();
+    const willLike = !likedIds.has(dishId);
+    const delta = willLike ? 1 : -1;
+
+    // Мгновенно переключаем вид кнопки
+    btnEl.classList.toggle('liked', willLike);
+    btnEl.innerHTML = willLike ? '❤️' : EMPTY_HEART_SVG;
+
+    if (willLike) likedIds.add(dishId);
+    else likedIds.delete(dishId);
+    saveLikedDishIds(likedIds);
+
+    try {
+        const response = await fetch('/api/menu/like', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: dishId, delta })
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    } catch (err) {
+        console.warn('Не удалось отправить лайк:', err);
+        // Откатываем визуал при ошибке сети
+        btnEl.classList.toggle('liked', !willLike);
+        btnEl.innerHTML = !willLike ? '❤️' : EMPTY_HEART_SVG;
+        if (willLike) likedIds.delete(dishId);
+        else likedIds.add(dishId);
+        saveLikedDishIds(likedIds);
+    } finally {
+        btnEl.disabled = false;
+    }
+}
+
 function filterMenu(category, event) {
-    // Обновляем визуальное состояние кнопок
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     if (event && event.target) {
         event.target.classList.add('active');
     }
-
-    // Идем на сервер за отфильтрованным списком
     fetchMenu(category);
 }
-
 
 // ---------------------------------------------------
 // АФИША 

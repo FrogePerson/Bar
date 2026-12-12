@@ -5,12 +5,13 @@ CREATE TABLE IF NOT EXISTS dishes (
     image_url VARCHAR(512) DEFAULT '/img/dish-placeholder.png',
     description TEXT DEFAULT '',
     recommended BOOLEAN DEFAULT FALSE,
-    category VARCHAR(255) DEFAULT 'all'
+    category VARCHAR(255) DEFAULT 'kitchen',
+    likes INTEGER NOT NULL DEFAULT 0
 );
 
 
-INSERT INTO dishes (name, cost, image_url, description, category, recommended) VALUES ('Бургер0', 350, '/img/dish-placeholder.png', 'Описание 0', 'kitchen', 'TRUE');
-INSERT INTO dishes (name, cost, image_url, description, category, recommended) VALUES ('Бургер1', 650, '/img/i.png', 'Описание 1', 'cocktails', 'TRUE');
+INSERT INTO dishes (name, cost, image_url, description, category, recommended, likes) VALUES ('Бургер0', 350, '/img/dish-placeholder.png', 'Описание 0', 'kitchen', 'TRUE', 0);
+INSERT INTO dishes (name, cost, image_url, description, category, recommended, likes) VALUES ('Бургер1', 650, '/img/i.png', 'Описание 1', 'drinks', 'FALSE', 0);
 
 
 CREATE TABLE IF NOT EXISTS events  (

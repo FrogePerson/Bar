@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <a href="index.html" style="color: #c8a97e; text-decoration: none; display: block; margin-bottom: 20px;">&larr; Назад в меню</a>
     <title>Управление меню</title>
     <style>
         body {
@@ -11,11 +10,21 @@
             background-color: #111;
             color: #fff;
             padding: 20px;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .back-link {
+            color: #c8a97e;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
         }
 
         h2 {
             color: #c8a97e;
             text-align: center;
+            margin-top: 0;
         }
 
         .form-group {
@@ -38,6 +47,28 @@
             border-radius: 6px;
         }
 
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 12px;
+            cursor: pointer;
+            user-select: none;
+            color: #fff;
+            margin-bottom: 0;
+        }
+
+            .checkbox-row input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+                padding: 0;
+                accent-color: #c8a97e;
+                margin: 0;
+            }
+
         button {
             width: 100%;
             padding: 15px;
@@ -48,19 +79,21 @@
             font-size: 16px;
             font-weight: bold;
             margin-top: 10px;
+            cursor: pointer;
         }
 
         #status {
             margin-top: 15px;
             text-align: center;
             font-weight: bold;
+            min-height: 20px;
         }
 
         .menu-tabs {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             justify-content: center;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
             flex-wrap: wrap;
         }
 
@@ -83,6 +116,28 @@
                 font-weight: bold;
                 border-color: #c8a97e;
             }
+
+        /* Панель сортировки по лайкам */
+        .sort-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .sort-label {
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .sort-select {
+            width: auto;
+            min-width: 220px;
+            padding: 9px 12px;
+            font-size: 14px;
+        }
 
         #admin-menu-container {
             display: grid;
@@ -116,18 +171,63 @@
                 margin-bottom: 10px;
                 display: block;
             }
+
+        .card-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .top-badge {
+            background: rgba(200, 169, 126, 0.2);
+            color: #c8a97e;
+            border: 1px solid #c8a97e;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .card-price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+        .likes-badge {
+            font-size: 13px;
+            color: #eee;
+            background: #1a1a1a;
+            border: 1px solid #383838;
+            border-radius: 20px;
+            padding: 3px 9px;
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body>
+    <a href="index.html" class="back-link">&larr; Назад в меню</a>
+
     <h2>Добавить блюдо</h2>
     <form id="dishForm">
         <div class="form-group">
             <label>Категория</label>
             <select name="category" required>
                 <option value="kitchen" selected>Кухня</option>
-                <option value="cocktails">Коктейли</option>
-                <option value="bar">Пиво и Напитки</option>
+                <option value="burgers">Бургеры</option>
+                <option value="beer">Пиво</option>
+                <option value="drinks">Напитки</option>
+                <option value="desserts">Десерты</option>
             </select>
+        </div>
+        <div class="form-group">
+            <label class="checkbox-row">
+                <input type="checkbox" name="recommended" id="dishRecommended">
+                <span>Показывать в разделе ТОП</span>
+            </label>
         </div>
         <div class="form-group">
             <label>Название</label>
@@ -155,11 +255,11 @@
         </div>
         <input type="hidden" name="id" id="dishId" value="">
 
-        <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
             <button type="submit" id="submitBtn" style="flex: 1;">Добавить в меню</button>
-            <button type="button" id="copyBtn" style="flex: 1; display: none; background: #c8a97e; color: #000; ">Добавить как новое</button>
-            <button type="button" id="updateBtn" style="flex: 1; display: none; background: #c8a97e; color: #000; ">Изменить</button>
-            <button type="button" id="deleteBtn" style="flex: 1; display: none; background: #c8a97e; color: #000; ">Удалить</button>
+            <button type="button" id="copyBtn" style="flex: 1; display: none; background: #c8a97e; color: #000;">Добавить как новое</button>
+            <button type="button" id="updateBtn" style="flex: 1; display: none; background: #c8a97e; color: #000;">Изменить</button>
+            <button type="button" id="deleteBtn" style="flex: 1; display: none; background: #c8a97e; color: #000;">Удалить</button>
         </div>
         <button type="button" id="cancelEditBtn" style="display: none; background: #555; color: #fff; margin-top: 10px;">Отменить редактирование</button>
         <div id="status"></div>
@@ -168,238 +268,281 @@
     <h3 style="color: #c8a97e; text-align: center; margin-top: 40px;">Текущее меню</h3>
 
     <div class="menu-tabs">
-        <button class="tab-btn active" onclick="filterAdminMenu('all', event)">Все</button>
-        <button class="tab-btn" onclick="filterAdminMenu('kitchen', event)">Кухня</button>
-        <button class="tab-btn" onclick="filterAdminMenu('cocktails', event)">Коктейли</button>
-        <button class="tab-btn" onclick="filterAdminMenu('bar', event)">Пиво и Напитки</button>
+        <button type="button" class="tab-btn active" onclick="filterAdminMenu('all', event)">Все</button>
+        <button type="button" class="tab-btn" onclick="filterAdminMenu('top', event)">ТОП</button>
+        <button type="button" class="tab-btn" onclick="filterAdminMenu('kitchen', event)">Кухня</button>
+        <button type="button" class="tab-btn" onclick="filterAdminMenu('burgers', event)">Бургеры</button>
+        <button type="button" class="tab-btn" onclick="filterAdminMenu('beer', event)">Пиво</button>
+        <button type="button" class="tab-btn" onclick="filterAdminMenu('drinks', event)">Напитки</button>
+        <button type="button" class="tab-btn" onclick="filterAdminMenu('desserts', event)">Десерты</button>
     </div>
 
-    <div id="admin-menu-container" ...>
-        <div id="admin-menu-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;">
-            <p class="loading" style="text-align: center; width: 100%;">Загрузка меню...</p>
-        </div>
+    <div class="sort-bar">
+        <span class="sort-label">Сортировка:</span>
+        <select id="likesSortSelect" class="sort-select">
+            <option value="default" selected>По умолчанию</option>
+            <option value="likes_desc">По лайкам (сначала популярные)</option>
+            <option value="likes_asc">По лайкам (сначала меньше)</option>
+        </select>
+    </div>
 
-        <script>
-            document.getElementById('dishForm').addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const statusBlock = document.getElementById('status');
-                statusBlock.style.color = '#fff';
-                statusBlock.innerText = 'Отправка...';
+    <div id="admin-menu-container">
+        <p class="loading" style="text-align: center; width: 100%;">Загрузка меню...</p>
+    </div>
 
-                const formData = new FormData(e.target);
+    <script>
+        const CATEGORY_LABELS = {
+            kitchen: 'Кухня',
+            burgers: 'Бургеры',
+            beer: 'Пиво',
+            drinks: 'Напитки',
+            desserts: 'Десерты'
+        };
 
-                try {
-                    const response = await fetch('/api/admin/addDish', {
-                        method: 'POST',
-                        body: formData
-                    });
+        let currentAdminDishes = [];
+        let currentAdminCategory = 'all';
+        let currentLikesSort = 'default';
 
-                    if (response.ok) {
-                        statusBlock.style.color = '#4caf50';
-                        statusBlock.innerText = 'Успешно добавлено!';
-                        e.target.reset();
-                        fetchAdminMenu();
-                    } else {
-                        statusBlock.style.color = '#f44336';
-                        statusBlock.innerText = 'Ошибка сервера: ' + response.status;
-                    }
-                } catch (err) {
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        document.getElementById('likesSortSelect').addEventListener('change', (e) => {
+            currentLikesSort = e.target.value;
+            renderAdminMenu(currentAdminDishes);
+        });
+
+        document.getElementById('dishForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const statusBlock = document.getElementById('status');
+            statusBlock.style.color = '#fff';
+            statusBlock.innerText = 'Отправка...';
+
+            const formData = new FormData(e.target);
+
+            try {
+                const response = await fetch('/api/admin/addDish', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    statusBlock.style.color = '#4caf50';
+                    statusBlock.innerText = 'Успешно добавлено!';
+                    e.target.reset();
+                    fetchAdminMenu(currentAdminCategory);
+                } else {
                     statusBlock.style.color = '#f44336';
-                    statusBlock.innerText = 'Ошибка сети';
+                    statusBlock.innerText = 'Ошибка сервера: ' + response.status;
                 }
-            });
+            } catch (err) {
+                statusBlock.style.color = '#f44336';
+                statusBlock.innerText = 'Ошибка сети';
+            }
+        });
 
+        async function fetchAdminMenu(category = 'all') {
+            currentAdminCategory = category;
+            const container = document.getElementById('admin-menu-container');
+            try {
+                const response = await fetch(`/api/menu?category=${encodeURIComponent(category)}`);
+                if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+                currentAdminDishes = await response.json();
+                renderAdminMenu(currentAdminDishes);
+            } catch (err) {
+                console.warn('Сервер недоступен:', err);
+                container.innerHTML = '<p style="color: red;">Ошибка загрузки меню.</p>';
+            }
+        }
 
-            let currentAdminDishes = [];
-
-            async function fetchAdminMenu(category = 'all') {
-                const container = document.getElementById('admin-menu-container');
-                try {
-                    const response = await fetch(`/api/menu?category=${category}`);
-                    if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
-                    currentAdminDishes = await response.json();
-                    renderAdminMenu(currentAdminDishes);
-                } catch (err) {
-                    console.warn('Сервер недоступен:', err);
-                    container.innerHTML = '<p style="color: red;">Ошибка загрузки меню.</p>';
-                }
+        function renderAdminMenu(dishes) {
+            const container = document.getElementById('admin-menu-container');
+            if (!dishes || dishes.length === 0) {
+                container.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: #888;">Меню пусто.</p>';
+                return;
             }
 
-            function renderAdminMenu(dishes) {
-                const container = document.getElementById('admin-menu-container');
-                if (!dishes || dishes.length === 0) {
-                    container.innerHTML = '<p>Меню пусто.</p>';
-                    return;
-                }
+            const sorted = [...dishes];
+            if (currentLikesSort === 'likes_desc') {
+                sorted.sort((a, b) => (Number(b.likes) || 0) - (Number(a.likes) || 0));
+            } else if (currentLikesSort === 'likes_asc') {
+                sorted.sort((a, b) => (Number(a.likes) || 0) - (Number(b.likes) || 0));
+            }
 
-                container.innerHTML = dishes.map(dish => {
-                    const imageUrl = dish.imageUrl || dish.image_url || 'img/dish-placeholder.png';
-                    const name = dish.name || 'Без названия';
-                    const cost = dish.cost || 0;
-                    const category = dish.category || 'all';
+            container.innerHTML = sorted.map(dish => {
+                const imageUrl = escapeHtml(dish.imageUrl || dish.image_url || '/img/dish-placeholder.png');
+                const name = escapeHtml(dish.name || 'Без названия');
+                const cost = Number(dish.cost) || 0;
+                const likes = Number(dish.likes) || 0;
+                const categoryLabel = CATEGORY_LABELS[dish.category] || escapeHtml(dish.category || '—');
+                const topBadge = dish.recommended ? '<span class="top-badge">ТОП</span>' : '';
 
-                    return `
-                        <div class="menu-card"
-                             onclick="fillFormForEdit(${dish.id})"
-                             style="background: #222; border: 1px solid #444; border-radius: 8px; padding: 15px; cursor: pointer; transition: 0.2s;">
-                            <img src="${imageUrl}" style="width: 100%; height: 150px; object-fit: cover; border-radius: 4px; margin-bottom: 10px;">
-                            <div style="font-weight: bold;">${name}</div>
-                            <div style="color: #c8a97e;">${cost} ₽</div>
-                            <div style="font-size: 12px; color: #888; margin-top: 5px;">Категория: ${category}</div>
+                return `
+                        <div class="menu-card" onclick="fillFormForEdit(${dish.id})">
+                            <img src="${imageUrl}" alt="${name}">
+                            <div class="card-title-row">
+                                <div style="font-weight: bold;">${name}</div>
+                                ${topBadge}
+                            </div>
+                            <div class="card-price-row">
+                                <div style="color: #c8a97e; font-weight: bold;">${cost} ₽</div>
+                                <div class="likes-badge" title="Количество лайков">❤️ ${likes}</div>
+                            </div>
+                            <div style="font-size: 12px; color: #888; margin-top: 8px;">Категория: ${categoryLabel}</div>
                         </div>
                     `;
-                }).join('');
-            }
+            }).join('');
+        }
 
-            function filterAdminMenu(category, event) {
-                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-                if (event && event.target) {
-                    event.target.classList.add('active');
+        function filterAdminMenu(category, event) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            fetchAdminMenu(category);
+        }
+
+        function fillFormForEdit(dishId) {
+            const dish = currentAdminDishes.find(d => d.id === dishId);
+            if (!dish) return;
+
+            const form = document.getElementById('dishForm');
+            document.getElementById('dishId').value = dish.id;
+            form.name.value = dish.name;
+            form.cost.value = dish.cost;
+            form.description.value = dish.description || '';
+            form.category.value = CATEGORY_LABELS[dish.category] ? dish.category : 'kitchen';
+            document.getElementById('dishRecommended').checked = Boolean(dish.recommended);
+
+            form.image.required = false;
+            form.image.disabled = true;
+            form.image.value = '';
+
+            document.getElementById('changeImageBtn').innerText = 'Изменить';
+            document.getElementById('changeImageBtn').style.background = '#555';
+            document.getElementById('imageKeepText').innerText = 'Останется прежняя картинка';
+
+            document.getElementById('imageUploadBlock').style.display = 'none';
+            document.getElementById('imageKeepBlock').style.display = 'flex';
+
+            document.getElementById('submitBtn').style.display = 'none';
+            document.getElementById('copyBtn').style.display = 'block';
+            document.getElementById('updateBtn').style.display = 'block';
+            document.getElementById('deleteBtn').style.display = 'block';
+            document.getElementById('cancelEditBtn').style.display = 'block';
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFormToCreate() {
+            const form = document.getElementById('dishForm');
+            form.reset();
+            document.getElementById('dishId').value = '';
+            document.getElementById('dishRecommended').checked = false;
+            form.image.required = true;
+            form.image.disabled = false;
+
+            document.getElementById('imageUploadBlock').style.display = 'block';
+            document.getElementById('imageKeepBlock').style.display = 'none';
+
+            document.getElementById('submitBtn').style.display = 'block';
+            document.getElementById('copyBtn').style.display = 'none';
+            document.getElementById('updateBtn').style.display = 'none';
+            document.getElementById('deleteBtn').style.display = 'none';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+
+            document.getElementById('status').innerText = '';
+        }
+
+        document.getElementById('cancelEditBtn').addEventListener('click', resetFormToCreate);
+
+        async function sendAdminRequest(url, method, formData) {
+            const statusBlock = document.getElementById('status');
+            statusBlock.style.color = '#fff';
+            statusBlock.innerText = 'Обработка...';
+
+            try {
+                const response = await fetch(url, { method: method, body: formData });
+                if (response.ok) {
+                    statusBlock.style.color = '#4caf50';
+                    statusBlock.innerText = 'Успешно!';
+                    resetFormToCreate();
+                    fetchAdminMenu(currentAdminCategory);
+                } else {
+                    statusBlock.style.color = '#f44336';
+                    statusBlock.innerText = 'Ошибка сервера: ' + response.status;
                 }
-                fetchAdminMenu(category);
+            } catch (err) {
+                statusBlock.style.color = '#f44336';
+                statusBlock.innerText = 'Ошибка сети';
+            }
+        }
+
+        document.getElementById('updateBtn').addEventListener('click', () => {
+            const form = document.getElementById('dishForm');
+
+            const imageInput = form.querySelector('input[name="image"]');
+            const wasRequired = imageInput.required;
+            imageInput.required = false;
+
+            const isValid = form.reportValidity();
+            imageInput.required = wasRequired;
+
+            if (!isValid) return;
+
+            const formData = new FormData(form);
+            sendAdminRequest('/api/admin/changeDish', 'POST', formData);
+        });
+
+        document.getElementById('deleteBtn').addEventListener('click', () => {
+            if (!confirm('Вы уверены, что хотите удалить это блюдо?')) return;
+
+            const dishId = document.getElementById('dishId').value;
+            const formData = new FormData();
+            formData.append('id', dishId);
+
+            sendAdminRequest('/api/admin/deleteDish', 'POST', formData);
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            const form = document.getElementById('dishForm');
+
+            if (form.image.files.length === 0) {
+                alert('Чтобы добавить это как новое блюдо, необходимо выбрать картинку!');
+                return;
             }
 
-            function fillFormForEdit(dishId) {
-                const dish = currentAdminDishes.find(d => d.id === dishId);
-                if (!dish) return;
+            if (!form.reportValidity()) return;
 
-                const form = document.getElementById('dishForm');
-                document.getElementById('dishId').value = dish.id;
-                form.name.value = dish.name;
-                form.cost.value = dish.cost;
-                form.description.value = dish.description || '';
-                form.category.value = dish.category || 'kitchen';
+            const formData = new FormData(form);
+            sendAdminRequest('/api/admin/addDish', 'POST', formData);
+        });
 
-                form.image.required = false;
+        document.getElementById('changeImageBtn').addEventListener('click', function () {
+            const form = document.getElementById('dishForm');
+            const uploadBlock = document.getElementById('imageUploadBlock');
+            const keepText = document.getElementById('imageKeepText');
+
+            if (form.image.disabled) {
+                form.image.disabled = false;
+                uploadBlock.style.display = 'block';
+                this.innerText = 'Отменить';
+                keepText.innerText = 'Загрузка новой картинки';
+            } else {
                 form.image.disabled = true;
                 form.image.value = '';
-
-                document.getElementById('changeImageBtn').innerText = 'Изменить';
-                document.getElementById('changeImageBtn').style.background = '#555';
-                document.getElementById('imageKeepText').innerText = 'Останется прежняя картинка';
-
-                document.getElementById('imageUploadBlock').style.display = 'none';
-                document.getElementById('imageKeepBlock').style.display = 'flex';
-
-                document.getElementById('submitBtn').style.display = 'none';
-                document.getElementById('copyBtn').style.display = 'block';
-                document.getElementById('updateBtn').style.display = 'block';
-                document.getElementById('deleteBtn').style.display = 'block';
-                document.getElementById('cancelEditBtn').style.display = 'block';
-
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                uploadBlock.style.display = 'none';
+                this.innerText = 'Изменить';
+                keepText.innerText = 'Останется прежняя картинка';
             }
+        });
 
-            function resetFormToCreate() {
-                const form = document.getElementById('dishForm');
-                form.reset();
-                document.getElementById('dishId').value = '';
-                form.image.required = true;
-                form.image.disabled = false;
-
-                document.getElementById('imageUploadBlock').style.display = 'block';
-                document.getElementById('imageKeepBlock').style.display = 'none';
-
-                document.getElementById('submitBtn').style.display = 'block';
-                document.getElementById('copyBtn').style.display = 'none';
-                document.getElementById('updateBtn').style.display = 'none';
-                document.getElementById('deleteBtn').style.display = 'none';
-                document.getElementById('cancelEditBtn').style.display = 'none';
-
-                document.getElementById('status').innerText = '';
-            }
-
-            document.getElementById('cancelEditBtn').addEventListener('click', resetFormToCreate);
-
-
-            async function sendAdminRequest(url, method, formData) {
-                const statusBlock = document.getElementById('status');
-                statusBlock.style.color = '#fff';
-                statusBlock.innerText = 'Обработка...';
-
-                try {
-                    const response = await fetch(url, { method: method, body: formData });
-                    if (response.ok) {
-                        statusBlock.style.color = '#4caf50';
-                        statusBlock.innerText = 'Успешно!';
-                        resetFormToCreate();
-                        fetchAdminMenu();
-                    } else {
-                        statusBlock.style.color = '#f44336';
-                        statusBlock.innerText = 'Ошибка сервера: ' + response.status;
-                    }
-                } catch (err) {
-                    statusBlock.style.color = '#f44336';
-                    statusBlock.innerText = 'Ошибка сети';
-                }
-            }
-
-            document.getElementById('updateBtn').addEventListener('click', () => {
-                const form = document.getElementById('dishForm');
-
-                const imageInput = form.querySelector('input[name="image"]');
-                const wasRequired = imageInput.required;
-                imageInput.required = false;
-
-                const isValid = form.reportValidity();
-
-                imageInput.required = wasRequired;
-
-                if (!isValid) return;
-
-                const formData = new FormData(form);
-                sendAdminRequest('/api/admin/changeDish', 'POST', formData);
-            });
-
-            document.getElementById('deleteBtn').addEventListener('click', () => {
-                if (!confirm('Вы уверены, что хотите удалить это блюдо?')) return;
-
-                const dishId = document.getElementById('dishId').value;
-                const formData = new FormData();
-                formData.append('id', dishId);
-
-                sendAdminRequest('/api/admin/deleteDish', 'POST', formData);
-            });
-
-            document.getElementById('copyBtn').addEventListener('click', () => {
-                const form = document.getElementById('dishForm');
-
-                if (form.image.files.length === 0) {
-                    alert('Чтобы добавить это как новое блюдо, необходимо выбрать картинку!');
-                    return;
-                }
-
-                if (!form.reportValidity()) return;
-
-                const formData = new FormData(form);
-                sendAdminRequest('/api/admin/addDish', 'POST', formData);
-            });
-
-            document.getElementById('changeImageBtn').addEventListener('click', function () {
-                const form = document.getElementById('dishForm');
-                const uploadBlock = document.getElementById('imageUploadBlock');
-                const keepText = document.getElementById('imageKeepText');
-
-                if (form.image.disabled) {
-                    form.image.disabled = false;
-                    uploadBlock.style.display = 'block';
-                    this.innerText = 'Отменить';
-                    keepText.innerText = 'Загрузка новой картинки';
-                } else {
-                    form.image.disabled = true;
-                    form.image.value = '';
-                    uploadBlock.style.display = 'none';
-                    this.innerText = 'Изменить';
-                    keepText.innerText = 'Останется прежняя картинка';
-                }
-            });
-
-            window.addEventListener('DOMContentLoaded', () => fetchAdminMenu());
-
-
-
-        </script>
-
-
+        window.addEventListener('DOMContentLoaded', () => fetchAdminMenu('all'));
+    </script>
 </body>
 </html>

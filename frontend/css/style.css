@@ -1164,6 +1164,46 @@ h1, h2, h3, .logo {
     resize: vertical;
 }
 
+.menu-card {
+    position: relative;
+}
+
+.like-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(17, 17, 17, 0.72);
+    backdrop-filter: blur(4px);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    z-index: 2;
+}
+
+    .like-btn:hover {
+        border-color: #c8a97e;
+        transform: scale(1.08);
+    }
+
+    .like-btn:active {
+        transform: scale(0.92);
+    }
+
+    .like-btn.liked {
+        border-color: #c8a97e;
+        background: rgba(200, 169, 126, 0.18);
+    }
+
 @media (max-width: 700px) {
     .logo {
         font-size: 20px;
