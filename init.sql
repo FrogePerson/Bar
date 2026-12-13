@@ -9,6 +9,12 @@ CREATE TABLE IF NOT EXISTS dishes (
     likes INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS img_name(
+    id SERIAL PRIMARY KEY,
+    num INTEGER NOT null DEFAULT 1
+);
+
+INSERT INTO img_name DEFAULT VALUES;
 
 INSERT INTO dishes (name, cost, image_url, description, category, recommended, likes) VALUES ('Бургер0', 350, '/img/dish-placeholder.png', 'Описание 0', 'kitchen', 'TRUE', 0);
 INSERT INTO dishes (name, cost, image_url, description, category, recommended, likes) VALUES ('Бургер1', 650, '/img/i.png', 'Описание 1', 'drinks', 'FALSE', 0);
