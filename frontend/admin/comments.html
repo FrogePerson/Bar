@@ -53,11 +53,6 @@
             font-size: 15px;
         }
 
-        input[readonly] {
-            opacity: 0.7;
-            cursor: not-allowed;
-        }
-
         .checkbox-row {
             display: flex;
             align-items: center;
@@ -76,12 +71,6 @@
                 accent-color: #c8a97e;
                 margin: 0;
             }
-
-        .place-hint {
-            font-size: 12px;
-            color: #888;
-            margin-top: 5px;
-        }
 
         button.action-btn {
             width: 100%;
@@ -340,14 +329,6 @@
             </div>
 
             <div class="form-group">
-                <label>Размещение (place)</label>
-                <input type="text" name="place" id="boxPlace" value="main01" required placeholder="main01">
-                <div id="placeHint" class="place-hint">
-                    Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).
-                </div>
-            </div>
-
-            <div class="form-group">
                 <label class="checkbox-row">
                     <input type="checkbox" id="boxActive" checked>
                     <span>Блок активен (отображается на сайте и принимает комментарии)</span>
@@ -389,8 +370,6 @@
         const formTitle = document.getElementById('formTitle');
         const boxIdInput = document.getElementById('boxId');
         const nameInput = document.getElementById('boxName');
-        const placeInput = document.getElementById('boxPlace');
-        const placeHint = document.getElementById('placeHint');
         const activeCheckbox = document.getElementById('boxActive');
         const statusBlock = document.getElementById('status');
         const moderationPanel = document.getElementById('moderationPanel');
@@ -400,6 +379,14 @@
         let currentBoxes = [];
         let currentFilter = 'all';
         let editingBoxId = null;
+        let eventNamesByPlace = {};
+
+        function getEventShortName(place) {
+            const fullName = eventNamesByPlace[place];
+            if (!fullName) return '';
+            const chars = Array.from(fullName.trim());
+            return chars.length > 5 ? chars.slice(0, 5).join('') + '...' : chars.join('');
+        }
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -424,12 +411,25 @@
         async function fetchAdminBoxes() {
             const container = document.getElementById('admin-boxes-container');
             try {
-                const response = await fetch('/api/admin/comments');
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                currentBoxes = await response.json();
+                const [boxesRes, eventsRes] = await Promise.all([
+                    fetch('/api/admin/comments'),
+                    fetch('/api/events')
+                ]);
+                if (!boxesRes.ok) throw new Error(`HTTP ${boxesRes.status}`);
+
+                currentBoxes = await boxesRes.json();
+                eventNamesByPlace = {};
+                if (eventsRes.ok) {
+                    const events = await eventsRes.json();
+                    if (Array.isArray(events)) {
+                        events.forEach(ev => {
+                            eventNamesByPlace[`event${ev.id}`] = ev.name || '';
+                        });
+                    }
+                }
+
                 renderAdminBoxes();
 
-                // Если сейчас открыт какой-то блок на редактировании — обновим его список комментариев
                 if (editingBoxId !== null) {
                     const activeBox = currentBoxes.find(b => b.id === editingBoxId);
                     if (activeBox) {
@@ -468,9 +468,11 @@
 
             container.innerHTML = filtered.map(box => {
                 const isMain = isMainPlace(box.place);
+                const fullEventName = eventNamesByPlace[box.place] || '';
+                const shortName = getEventShortName(box.place);
                 const placeBadge = isMain
-                    ? `<span class="badge badge-main">Главная: ${escapeHtml(box.place)}</span>`
-                    : `<span class="badge badge-event">Событие: ${escapeHtml(box.place)}</span>`;
+                    ? '<span class="badge badge-main">Главная</span>'
+                    : `<span class="badge badge-event" title="${escapeHtml(fullEventName)}">${shortName ? `Событие: ${escapeHtml(shortName)}` : 'Событие'}</span>`;
 
                 const statusBadge = box.isActive
                     ? '<span class="badge badge-active">Активен</span>'
@@ -479,24 +481,24 @@
                 const comments = Array.isArray(box.comments) ? box.comments : [];
                 const previewHtml = comments.length > 0
                     ? comments.slice(0, 3).map(c => `
-                            <div class="box-preview-item">
-                                <strong>${escapeHtml(c.name)}:</strong> ${escapeHtml(c.txt)}
-                            </div>
-                        `).join('')
+                                <div class="box-preview-item">
+                                    <strong>${escapeHtml(c.name)}:</strong> ${escapeHtml(c.txt)}
+                                </div>
+                            `).join('')
                     : '<div class="box-preview-item" style="color: #777;">Комментариев пока нет</div>';
 
                 return `
-                        <div class="box-card ${editingBoxId === box.id ? 'selected' : ''}"
-                             onclick="fillFormForEdit(${box.id})">
-                            <div class="box-badges">
-                                ${placeBadge}
-                                ${statusBadge}
+                            <div class="box-card ${editingBoxId === box.id ? 'selected' : ''}"
+                                 onclick="fillFormForEdit(${box.id})">
+                                <div class="box-badges">
+                                    ${placeBadge}
+                                    ${statusBadge}
+                                </div>
+                                <div class="box-card-title">${escapeHtml(box.name)}</div>
+                                <div class="box-preview-list">${previewHtml}</div>
+                                <div class="box-card-total">Всего комментариев: ${comments.length}</div>
                             </div>
-                            <div class="box-card-title">${escapeHtml(box.name)}</div>
-                            <div class="box-preview-list">${previewHtml}</div>
-                            <div class="box-card-total">Всего комментариев: ${comments.length}</div>
-                        </div>
-                    `;
+                        `;
             }).join('');
         }
 
@@ -513,17 +515,17 @@
             }
 
             moderationList.innerHTML = comments.map(c => `
-                    <div class="mod-comment-item">
-                        <div class="mod-comment-body">
-                            <div class="mod-comment-author">${escapeHtml(c.name)}</div>
-                            <p class="mod-comment-text">${escapeHtml(c.txt)}</p>
+                        <div class="mod-comment-item">
+                            <div class="mod-comment-body">
+                                <div class="mod-comment-author">${escapeHtml(c.name)}</div>
+                                <p class="mod-comment-text">${escapeHtml(c.txt)}</p>
+                            </div>
+                            <button type="button"
+                                    class="del-comment-btn"
+                                    title="Удалить комментарий"
+                                    onclick="deleteSingleComment(${c.id}, this)">×</button>
                         </div>
-                        <button type="button"
-                                class="del-comment-btn"
-                                title="Удалить комментарий"
-                                onclick="deleteSingleComment(${c.id}, this)">×</button>
-                    </div>
-                `).join('');
+                    `).join('');
         }
 
         async function deleteSingleComment(commentId, btnEl) {
@@ -562,16 +564,7 @@
             formTitle.textContent = 'Редактировать блок комментариев';
             boxIdInput.value = box.id;
             nameInput.value = box.name || '';
-            placeInput.value = box.place || 'main01';
             activeCheckbox.checked = Boolean(box.isActive);
-
-            if (!isMainPlace(box.place)) {
-                placeInput.readOnly = true;
-                placeHint.textContent = 'Этот блок относится к событию (привязка защищена). Нажатие «Добавить как новый» создаст копию для главной страницы (main01).';
-            } else {
-                placeInput.readOnly = false;
-                placeHint.innerHTML = 'Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).';
-            }
 
             document.getElementById('submitBtn').style.display = 'none';
             document.getElementById('copyBtn').style.display = 'block';
@@ -589,9 +582,6 @@
             formTitle.textContent = 'Добавить блок комментариев';
             form.reset();
             boxIdInput.value = '';
-            placeInput.value = 'main01';
-            placeInput.readOnly = false;
-            placeHint.innerHTML = 'Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).';
             activeCheckbox.checked = true;
 
             document.getElementById('submitBtn').style.display = 'block';
@@ -638,34 +628,28 @@
             }
         }
 
+        // Создание нового блока для главной
         form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const place = placeInput.value.trim() || 'main01';
-            if (!isMainPlace(place)) {
-                setStatus('Создавать здесь можно только блоки для главной (place должен начинаться с main).', '#f44336');
-                return;
-            }
-
             sendBoxRequest('POST', {
                 name: nameInput.value.trim(),
-                place: place,
+                place: 'main01',
                 isActive: activeCheckbox.checked
             }, 'Блок комментариев добавлен!');
         });
 
+        // Добавить как новый (создаётся на главной)
         document.getElementById('copyBtn').addEventListener('click', () => {
             if (!form.reportValidity()) return;
 
-            const currentPlace = placeInput.value.trim();
-            const targetPlace = isMainPlace(currentPlace) ? currentPlace : 'main01';
-
             sendBoxRequest('POST', {
                 name: nameInput.value.trim(),
-                place: targetPlace,
+                place: 'main01',
                 isActive: activeCheckbox.checked
             }, 'Копия блока добавлена на главную!');
         });
 
+        // Изменить текущий (исходная привязка сохраняется на сервере)
         document.getElementById('updateBtn').addEventListener('click', () => {
             if (!form.reportValidity()) return;
 
@@ -675,11 +659,11 @@
             sendBoxRequest('PUT', {
                 id: id,
                 name: nameInput.value.trim(),
-                place: placeInput.value.trim(),
                 isActive: activeCheckbox.checked
             }, 'Блок комментариев обновлён!');
         });
 
+        // Удалить
         document.getElementById('deleteBtn').addEventListener('click', () => {
             const id = Number(boxIdInput.value);
             if (!id) return;

@@ -7,6 +7,7 @@ public:
 	METHOD_LIST_BEGIN
 		ADD_METHOD_TO(PollController::getPoll, "/api/poll", drogon::Get);
 		ADD_METHOD_TO(PollController::vote, "/api/poll/vote", drogon::Post);
+		ADD_METHOD_TO(PollController::getPolls, "/api/polls", drogon::Get);
 
 		ADD_METHOD_TO(PollController::getAllpolls, "/api/admin/poll", drogon::Get);
 		ADD_METHOD_TO(PollController::addPoll, "/api/admin/poll", drogon::Post);
@@ -27,4 +28,6 @@ public:
 	void updatePoll(const drogon::HttpRequestPtr& req, std::function<void(const drogon::HttpResponsePtr&)>&& callback);
 
 	void deletePoll(const drogon::HttpRequestPtr& req, std::function<void(const drogon::HttpResponsePtr&)>&& callback);
+
+	void getPolls(const drogon::HttpRequestPtr& req, std::function<void(const drogon::HttpResponsePtr&)>&& callback);
 };

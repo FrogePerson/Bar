@@ -68,7 +68,7 @@ void PollController::vote(const drogon::HttpRequestPtr& req,
         return;
     }
 
-    auto updatedPoll = PollRepository::GetActivePollByPlace(place, voterId);
+    auto updatedPoll = PollRepository::GetPollByOptionId(optionId, voterId);
     drogon::HttpResponsePtr resp;
 
     if (updatedPoll.has_value()) {
@@ -162,6 +162,37 @@ void PollController::getAllpolls(const drogon::HttpRequestPtr& req,
     }
 }
 
+void PollController::getPolls(const drogon::HttpRequestPtr& req,
+    std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
+    try {
+        std::string place = req->getParameter("place");
+        if (place.empty()) {
+            place = "main01";
+        }
+
+        std::string voterId = req->getCookie("bar_voter_id");
+        auto polls = PollRepository::GetActivePollsByPlace(place, voterId);
+
+        Json::Value arr(Json::arrayValue);
+        for (const auto& p : polls) {
+            arr.append(p.toJson());
+        }
+        callback(drogon::HttpResponse::newHttpJsonResponse(arr));
+    }
+    catch (const drogon::orm::DrogonDbException& e) {
+        LOG_ERROR << "DB Error in getPolls: " << e.base().what();
+        auto resp = drogon::HttpResponse::newHttpResponse();
+        resp->setStatusCode(drogon::k500InternalServerError);
+        callback(resp);
+    }
+    catch (const std::exception& e) {
+        LOG_ERROR << "Error in getPolls: " << e.what();
+        auto resp = drogon::HttpResponse::newHttpResponse();
+        resp->setStatusCode(drogon::k500InternalServerError);
+        callback(resp);
+    }
+}
+
 void PollController::addPoll(const drogon::HttpRequestPtr& req,
     std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
     try {
@@ -190,15 +221,6 @@ void PollController::addPoll(const drogon::HttpRequestPtr& req,
             place = "main01";
         }
 
-        // Из этой панели разрешено создавать голосования только для главной страницы
-        if (!isMainPlace(place)) {
-            auto resp = drogon::HttpResponse::newHttpResponse();
-            resp->setStatusCode(drogon::k400BadRequest);
-            resp->setBody("Создание голосований в этой панели доступно только для главной страницы (main...)");
-            callback(resp);
-            return;
-        }
-
         bool isActive = (json->isMember("isActive") && (*json)["isActive"].isBool())
             ? (*json)["isActive"].asBool()
             : true;
@@ -212,7 +234,6 @@ void PollController::addPoll(const drogon::HttpRequestPtr& req,
             return;
         }
 
-        // При создании id всех вариантов обнуляем (на случай вызова "Добавить как новое")
         for (auto& opt : options) {
             opt.id = 0;
         }
@@ -280,34 +301,12 @@ void PollController::updatePoll(const drogon::HttpRequestPtr& req,
             return;
         }
 
-        // Проверяем текущий place в БД: для main-опросов можно менять слот main..., для событий place фиксирован
-        std::string placeToSave;
-        bool found = false;
-        for (const auto& p : PollRepository::SelectAllPolls()) {
-            if (p.id == id) {
-                found = true;
-                if (isMainPlace(p.place) && json->isMember("place") && (*json)["place"].isString()) {
-                    std::string reqPlace = trimPollStr((*json)["place"].asString());
-                    if (isMainPlace(reqPlace)) {
-                        placeToSave = reqPlace;
-                    }
-                }
-                break;
-            }
-        }
-
-        if (!found) {
+        // Передаём пустой place — репозиторий сохранит исходную привязку в БД
+        Poll updatedPoll(id, std::move(question), "", isActive, 0, std::move(options));
+        if (!PollRepository::UpdatePoll(updatedPoll)) {
             auto resp = drogon::HttpResponse::newHttpResponse();
             resp->setStatusCode(drogon::k404NotFound);
             resp->setBody("Голосование не найдено");
-            callback(resp);
-            return;
-        }
-
-        Poll updatedPoll(id, std::move(question), std::move(placeToSave), isActive, 0, std::move(options));
-        if (!PollRepository::UpdatePoll(updatedPoll)) {
-            auto resp = drogon::HttpResponse::newHttpResponse();
-            resp->setStatusCode(drogon::k500InternalServerError);
             callback(resp);
             return;
         }

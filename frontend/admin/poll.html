@@ -53,11 +53,6 @@
             font-size: 15px;
         }
 
-        input[readonly] {
-            opacity: 0.7;
-            cursor: not-allowed;
-        }
-
         .checkbox-row {
             display: flex;
             align-items: center;
@@ -76,12 +71,6 @@
                 accent-color: #c8a97e;
                 margin: 0;
             }
-
-        .place-hint {
-            font-size: 12px;
-            color: #888;
-            margin-top: 5px;
-        }
 
         /* Динамические поля вариантов ответа */
         #optionsList {
@@ -310,14 +299,6 @@
             </div>
 
             <div class="form-group">
-                <label>Размещение (place)</label>
-                <input type="text" name="place" id="pollPlace" value="main01" required placeholder="main01">
-                <div id="placeHint" class="place-hint">
-                    Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).
-                </div>
-            </div>
-
-            <div class="form-group">
                 <label class="checkbox-row">
                     <input type="checkbox" id="pollActive" checked>
                     <span>Голосование активно (отображается на сайте)</span>
@@ -359,8 +340,6 @@
         const formTitle = document.getElementById('formTitle');
         const pollIdInput = document.getElementById('pollId');
         const questionInput = document.getElementById('pollQuestion');
-        const placeInput = document.getElementById('pollPlace');
-        const placeHint = document.getElementById('placeHint');
         const activeCheckbox = document.getElementById('pollActive');
         const optionsList = document.getElementById('optionsList');
         const statusBlock = document.getElementById('status');
@@ -368,6 +347,14 @@
         let currentPolls = [];
         let currentFilter = 'all';
         let editingPollId = null;
+        let eventNamesByPlace = {};
+
+        function getEventShortName(place) {
+            const fullName = eventNamesByPlace[place];
+            if (!fullName) return '';
+            const chars = Array.from(fullName.trim());
+            return chars.length > 5 ? chars.slice(0, 5).join('') + '...' : chars.join('');
+        }
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -448,9 +435,23 @@
         async function fetchAdminPolls() {
             const container = document.getElementById('admin-polls-container');
             try {
-                const response = await fetch('/api/admin/poll');
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                currentPolls = await response.json();
+                const [pollsRes, eventsRes] = await Promise.all([
+                    fetch('/api/admin/poll'),
+                    fetch('/api/events')
+                ]);
+                if (!pollsRes.ok) throw new Error(`HTTP ${pollsRes.status}`);
+
+                currentPolls = await pollsRes.json();
+                eventNamesByPlace = {};
+                if (eventsRes.ok) {
+                    const events = await eventsRes.json();
+                    if (Array.isArray(events)) {
+                        events.forEach(ev => {
+                            eventNamesByPlace[`event${ev.id}`] = ev.name || '';
+                        });
+                    }
+                }
+
                 renderAdminPolls();
             } catch (err) {
                 console.warn('Ошибка загрузки голосований:', err);
@@ -482,9 +483,11 @@
 
             container.innerHTML = filtered.map(poll => {
                 const isMain = isMainPlace(poll.place);
+                const fullEventName = eventNamesByPlace[poll.place] || '';
+                const shortName = getEventShortName(poll.place);
                 const placeBadge = isMain
-                    ? `<span class="badge badge-main">Главная: ${escapeHtml(poll.place)}</span>`
-                    : `<span class="badge badge-event">Событие: ${escapeHtml(poll.place)}</span>`;
+                    ? '<span class="badge badge-main">Главная</span>'
+                    : `<span class="badge badge-event" title="${escapeHtml(fullEventName)}">${shortName ? `Событие: ${escapeHtml(shortName)}` : 'Событие'}</span>`;
 
                 const statusBadge = poll.isActive
                     ? '<span class="badge badge-active">Активно</span>'
@@ -527,17 +530,7 @@
             formTitle.textContent = 'Редактировать голосование';
             pollIdInput.value = poll.id;
             questionInput.value = poll.question || '';
-            placeInput.value = poll.place || 'main01';
             activeCheckbox.checked = Boolean(poll.isActive);
-
-            // Если редактируем голосование из события — не даём руками менять его place
-            if (!isMainPlace(poll.place)) {
-                placeInput.readOnly = true;
-                placeHint.textContent = 'Это голосование относится к событию (привязка защищена). Нажатие «Добавить как новое» создаст копию для главной страницы (main01).';
-            } else {
-                placeInput.readOnly = false;
-                placeHint.innerHTML = 'Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).';
-            }
 
             optionsList.innerHTML = '';
             if (Array.isArray(poll.options) && poll.options.length > 0) {
@@ -561,9 +554,6 @@
             formTitle.textContent = 'Добавить голосование';
             form.reset();
             pollIdInput.value = '';
-            placeInput.value = 'main01';
-            placeInput.readOnly = false;
-            placeHint.innerHTML = 'Для главной страницы используйте идентификатор, начинающийся с <code>main</code> (например: main01, main02).';
             activeCheckbox.checked = true;
             setDefaultOptions();
 
@@ -608,15 +598,9 @@
             }
         }
 
-        // Создание нового голосования (только для главной)
+        // Создание нового голосования для главной
         form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const place = placeInput.value.trim() || 'main01';
-            if (!isMainPlace(place)) {
-                setStatus('Создавать здесь можно только голосования для главной (place должен начинаться с main).', '#f44336');
-                return;
-            }
-
             const options = collectOptions(true);
             if (options.length < 2) {
                 setStatus('Заполните минимум 2 варианта ответа.', '#f44336');
@@ -625,20 +609,17 @@
 
             sendPollRequest('POST', {
                 question: questionInput.value.trim(),
-                place: place,
+                place: 'main01',
                 isActive: activeCheckbox.checked,
                 options: options
             }, 'Голосование успешно добавлено!');
         });
 
-        // Добавить как новое (всегда создаёт на главной)
+        // Добавить как новое (создаётся на главной)
         document.getElementById('copyBtn').addEventListener('click', () => {
             if (!form.reportValidity()) return;
 
-            const currentPlace = placeInput.value.trim();
-            const targetPlace = isMainPlace(currentPlace) ? currentPlace : 'main01';
             const options = collectOptions(true);
-
             if (options.length < 2) {
                 setStatus('Заполните минимум 2 варианта ответа.', '#f44336');
                 return;
@@ -646,13 +627,13 @@
 
             sendPollRequest('POST', {
                 question: questionInput.value.trim(),
-                place: targetPlace,
+                place: 'main01',
                 isActive: activeCheckbox.checked,
                 options: options
             }, 'Копия голосования добавлена на главную!');
         });
 
-        // Изменить текущее (главная или событие)
+        // Изменить текущее (исходная привязка сохраняется на сервере)
         document.getElementById('updateBtn').addEventListener('click', () => {
             if (!form.reportValidity()) return;
 
@@ -666,7 +647,6 @@
             sendPollRequest('PUT', {
                 id: id,
                 question: questionInput.value.trim(),
-                place: placeInput.value.trim(),
                 isActive: activeCheckbox.checked,
                 options: options
             }, 'Голосование обновлено!');

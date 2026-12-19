@@ -290,6 +290,51 @@
             line-height: 1;
         }
 
+        /* Интерактив события (голосования и комментарии) */
+        .event-interactive {
+            margin-top: 32px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 28px;
+            align-items: start;
+        }
+
+            .event-interactive.single-col {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+        .event-interactive-col {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .event-widget-card {
+            background: rgba(22, 22, 24, 0.86);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+        }
+
+            .event-widget-card .poll-widget,
+            .event-widget-card .comment-widget {
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                background: transparent;
+                border: none;
+            }
+
+            .event-widget-card .poll-question,
+            .event-widget-card .comment-title {
+                font-family: var(--font-heading, 'Cinzel', serif);
+                color: var(--accent, #c8a97e);
+                font-size: 1.25rem;
+                margin: 0 0 16px 0;
+            }
+
         /* Адаптив */
         @media (max-width: 900px) {
             .event-showcase {
@@ -301,6 +346,9 @@
             .event-poster-box {
                 max-width: 360px;
                 margin: 0 auto;
+            }
+            .event-interactive {
+                grid-template-columns: 1fr;
             }
         }
 
@@ -745,10 +793,12 @@
                                     <div id="shareStatus" class="event-share-status"></div>
                                 </div>
                             </article>
+                            <section id="event-interactive" class="event-interactive" style="display: none;"></section>
                         </div>
                     `;
 
                 document.title = `${evt.name || 'Событие'} — Бар 12.8`;
+                loadEventInteractive(evt.id);
             } catch (err) {
                 console.error(err);
                 container.innerHTML = `
@@ -760,6 +810,216 @@
                     `;
             }
         });
+        async function loadEventInteractive(eventId) {
+            const section = document.getElementById('event-interactive');
+            if (!section) return;
+
+            const place = `event${eventId}`;
+            let polls = [];
+            let commentBox = null;
+
+            try {
+                const [pollsRes, commentsRes] = await Promise.all([
+                    fetch(`/api/polls?place=${encodeURIComponent(place)}`),
+                    fetch(`/api/comments?place=${encodeURIComponent(place)}`)
+                ]);
+
+                if (pollsRes.ok) {
+                    const data = await pollsRes.json();
+                    if (Array.isArray(data)) polls = data;
+                }
+                if (commentsRes.ok) {
+                    commentBox = await commentsRes.json();
+                }
+            } catch (err) {
+                console.warn('Не удалось загрузить интерактив события:', err);
+            }
+
+            const hasPolls = polls.length > 0;
+            const hasComments = Boolean(commentBox && commentBox.id);
+
+            if (!hasPolls && !hasComments) {
+                section.style.display = 'none';
+                section.innerHTML = '';
+                return;
+            }
+
+            section.innerHTML = '';
+            section.classList.toggle('single-col', !(hasPolls && hasComments));
+
+            if (hasPolls) {
+                const pollsCol = document.createElement('div');
+                pollsCol.className = 'event-interactive-col';
+
+                polls.forEach(poll => {
+                    const card = document.createElement('div');
+                    card.className = 'event-widget-card';
+
+                    const widget = document.createElement('div');
+                    widget.className = 'poll-widget';
+                    widget.dataset.place = place;
+                    renderEventPoll(widget, poll);
+
+                    card.appendChild(widget);
+                    pollsCol.appendChild(card);
+                });
+
+                section.appendChild(pollsCol);
+            }
+
+            if (hasComments) {
+                const cmtCol = document.createElement('div');
+                cmtCol.className = 'event-interactive-col';
+
+                const card = document.createElement('div');
+                card.className = 'event-widget-card';
+
+                const widget = document.createElement('div');
+                widget.className = 'comment-widget';
+                widget.dataset.place = place;
+                renderEventCommentBox(widget, commentBox);
+
+                card.appendChild(widget);
+                cmtCol.appendChild(card);
+                section.appendChild(cmtCol);
+            }
+
+            section.style.display = 'grid';
+        }
+
+        function renderEventPoll(container, poll) {
+            const hasVoted = poll.options.some(opt => opt.votedByMe);
+            const total = Number(poll.totalVotes) || 0;
+
+            const optionsHtml = poll.options.map(opt => {
+                const percent = total > 0 ? Math.round((opt.votes / total) * 100) : 0;
+                const mark = opt.votedByMe ? '✓ ' : '';
+
+                return `
+                    <button type="button"
+                            class="poll-option ${opt.votedByMe ? 'voted' : ''}"
+                            onclick="voteInEventPoll(${opt.id}, this)">
+                        <div class="poll-bar" style="width: ${hasVoted ? percent : 0}%"></div>
+                        <span class="poll-text">${mark}${escapeHtml(opt.text)}</span>
+                        ${hasVoted ? `<span class="poll-percent">${percent}%</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <h3 class="poll-question">${escapeHtml(poll.question)}</h3>
+                <div class="poll-options">${optionsHtml}</div>
+                <div class="poll-footer">Всего голосов: ${total}</div>
+            `;
+        }
+
+        async function voteInEventPoll(optionId, buttonEl) {
+            const container = buttonEl.closest('.poll-widget');
+            if (!container) return;
+
+            const place = container.dataset.place;
+            container.querySelectorAll('.poll-option').forEach(btn => btn.disabled = true);
+
+            try {
+                const res = await fetch('/api/poll/vote', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ optionId, place })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const updatedPoll = await res.json();
+                if (updatedPoll && updatedPoll.options) {
+                    renderEventPoll(container, updatedPoll);
+                }
+            } catch (err) {
+                console.error('Ошибка голосования:', err);
+                container.querySelectorAll('.poll-option').forEach(btn => btn.disabled = false);
+            }
+        }
+
+        function renderEventCommentBox(container, box) {
+            container.dataset.boxId = box.id;
+
+            if (!container.querySelector('.comment-form')) {
+                container.innerHTML = `
+                    <h3 class="comment-title"></h3>
+                    <form class="comment-form">
+                        <input type="text" name="name" maxlength="100" required placeholder="Ваше имя">
+                        <textarea name="txt" rows="3" maxlength="1000" required placeholder="Ваш комментарий..."></textarea>
+                        <button type="submit">Отправить</button>
+                        <div class="comment-status"></div>
+                    </form>
+                    <div class="comment-list"></div>
+                `;
+
+                container.querySelector('.comment-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    submitEventComment(container, e.target);
+                });
+            }
+
+            container.querySelector('.comment-title').textContent = box.name || 'Комментарии';
+
+            const nameInput = container.querySelector('input[name="name"]');
+            if (box.savedName && !nameInput.value.trim()) {
+                nameInput.value = box.savedName;
+            }
+
+            const listEl = container.querySelector('.comment-list');
+            const comments = Array.isArray(box.comments) ? box.comments : [];
+
+            if (comments.length === 0) {
+                listEl.innerHTML = '<p class="comment-empty">Пока нет комментариев. Будьте первым!</p>';
+                return;
+            }
+
+            listEl.innerHTML = comments.map(cmt => `
+                <div class="comment-item">
+                    <div class="comment-author">${escapeHtml(cmt.name)}</div>
+                    <p class="comment-text">${escapeHtml(cmt.txt)}</p>
+                </div>
+            `).join('');
+        }
+
+        async function submitEventComment(container, form) {
+            const boxId = Number(container.dataset.boxId);
+            const place = container.dataset.place;
+            const statusEl = form.querySelector('.comment-status');
+            const submitBtn = form.querySelector('button[type="submit"]');
+
+            const name = form.name.value.trim();
+            const txt = form.txt.value.trim();
+            if (!name || !txt) return;
+
+            submitBtn.disabled = true;
+            statusEl.style.color = '#aaa';
+            statusEl.textContent = 'Отправка...';
+
+            try {
+                const res = await fetch('/api/comment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ boxId, place, name, txt })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const updatedBox = await res.json();
+                form.txt.value = '';
+                statusEl.style.color = '#4caf50';
+                statusEl.textContent = 'Комментарий добавлен!';
+
+                if (updatedBox && updatedBox.comments) {
+                    renderEventCommentBox(container, updatedBox);
+                }
+            } catch (err) {
+                console.error('Ошибка отправки комментария:', err);
+                statusEl.style.color = '#f44336';
+                statusEl.textContent = 'Не удалось отправить комментарий.';
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
     </script>
 </body>
 </html>

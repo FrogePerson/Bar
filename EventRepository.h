@@ -11,7 +11,7 @@ public:
         auto client = drogon::app().getDbClient();
 
         try {
-            auto result = client->execSqlSync("SELECT *, TO_CHAR(event_date, 'DD.MM.YYYY HH24:MI') AS formatted_date FROM events WHERE recommended = TRUE ORDER BY event_date ASC");
+            auto result = client->execSqlSync("SELECT *, TO_CHAR(event_date, 'DD.MM.YYYY HH24:MI') AS formatted_date FROM events ORDER BY event_date ASC");
 
             for (auto row : result) {
                 events.emplace_back(

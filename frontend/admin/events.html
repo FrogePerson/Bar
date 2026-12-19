@@ -1,0 +1,1214 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Управление событиями</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111;
+            color: #fff;
+            padding: 20px;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            color: #c8a97e;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        h2, h3 {
+            color: #c8a97e;
+            text-align: center;
+        }
+
+        .section-box {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .section-box-title {
+            color: #c8a97e;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0 0 14px 0;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="datetime-local"],
+        input[type="file"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 15px;
+        }
+
+        input[type="datetime-local"] {
+            color-scheme: dark;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 12px;
+            cursor: pointer;
+            user-select: none;
+            color: #fff;
+        }
+
+            .checkbox-row input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+                accent-color: #c8a97e;
+                margin: 0;
+            }
+
+        .image-keep-block {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #222;
+            padding: 12px;
+            border: 1px solid #444;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button.action-btn {
+            flex: 1;
+            min-width: 140px;
+            width: 100%;
+            padding: 14px;
+            background: #c8a97e;
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+            button.action-btn.danger {
+                background: #2a1616;
+                border: 1px solid #a33;
+                color: #ff8a80;
+            }
+
+            button.action-btn.cancel {
+                background: #444;
+                color: #fff;
+            }
+
+        button.small-btn {
+            width: auto;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid #444;
+            background: #2a2a2a;
+            color: #fff;
+        }
+
+            button.small-btn.gold {
+                background: #c8a97e;
+                color: #000;
+                border-color: #c8a97e;
+            }
+
+            button.small-btn.danger {
+                background: #2a1616;
+                border-color: #a33;
+                color: #ff8a80;
+            }
+
+        #status, #subStatus {
+            margin-top: 12px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        /* Голосования и комментарии события */
+        .sub-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .sub-card {
+            background: #222;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .sub-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .sub-card-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: #fff;
+            line-height: 1.35;
+        }
+
+        .sub-card-opts {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin: 8px 0;
+            font-size: 12px;
+            color: #ccc;
+        }
+
+        .sub-card-opt {
+            display: flex;
+            justify-content: space-between;
+            background: #1a1a1a;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .sub-card-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .mini-form {
+            background: #161616;
+            border: 1px dashed #444;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+
+        .option-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+            .option-row input {
+                flex: 1;
+                padding: 9px 10px;
+                font-size: 14px;
+            }
+
+        .remove-opt-btn {
+            width: 38px;
+            height: 38px;
+            background: #2a1616;
+            color: #ff8a80;
+            border: 1px solid #a33;
+            border-radius: 6px;
+            font-size: 18px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .add-opt-btn {
+            width: 100%;
+            padding: 8px;
+            background: #222;
+            color: #c8a97e;
+            border: 1px dashed #c8a97e;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        .mod-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 240px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .mod-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+
+        .mod-author {
+            color: #c8a97e;
+            font-weight: 700;
+            font-size: 12px;
+            margin-bottom: 2px;
+        }
+
+        .mod-text {
+            color: #ddd;
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* Сетка событий внизу */
+        #admin-events-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        .event-card {
+            background: #1e1e1e;
+            border: 1px solid #3a3a3a;
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-sizing: border-box;
+        }
+
+            .event-card:hover {
+                border-color: #c8a97e;
+            }
+
+            .event-card.selected {
+                border-color: #c8a97e;
+                background: rgba(200, 169, 126, 0.1);
+            }
+
+            .event-card img {
+                width: 100%;
+                aspect-ratio: 3 / 4;
+                object-fit: cover;
+                border-radius: 6px;
+                display: block;
+                background: #111;
+            }
+
+        .badges-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 4px;
+        }
+
+        .badge-date {
+            background: rgba(200, 169, 126, 0.16);
+            color: #c8a97e;
+            border: 1px solid #c8a97e;
+        }
+
+        .badge-poll {
+            background: rgba(33, 150, 243, 0.16);
+            color: #64b5f6;
+        }
+
+        .badge-cmt {
+            background: rgba(76, 175, 80, 0.16);
+            color: #4caf50;
+        }
+
+        .badge-closed {
+            background: rgba(244, 67, 54, 0.16);
+            color: #ff8a80;
+        }
+
+        .event-card-title {
+            font-weight: 700;
+            font-size: 15px;
+            color: #fff;
+        }
+
+        .event-card-desc {
+            font-size: 12px;
+            color: #999;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .empty-msg {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+        }
+
+        @media (max-width: 780px) {
+            .sub-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">&larr; Назад в меню</a>
+        <h2 id="formTitle">Добавить событие</h2>
+
+        <!-- 1. ФОРМА СОБЫТИЯ -->
+        <div class="section-box">
+            <form id="eventForm">
+                <input type="hidden" name="id" id="eventId" value="">
+
+                <div class="form-group">
+                    <label>Название события</label>
+                    <input type="text" name="name" id="eventName" required maxlength="255" placeholder="Блюз-вечер: Tedison & Pete">
+                </div>
+
+                <div class="form-group">
+                    <label>Дата и время проведения</label>
+                    <input type="datetime-local" name="event_date" id="eventDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="recommended" id="eventRecommended">
+                        <span>Выделенное / рекомендуемое событие</span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>Описание</label>
+                    <textarea name="description" id="eventDescription" rows="4" placeholder="Программа вечера, условия входа, гости..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Афиша (вертикальная картинка 3:4)</label>
+
+                    <div id="imageUploadBlock">
+                        <input type="file" name="image" id="eventImage" accept="image/*">
+                    </div>
+
+                    <div id="imageKeepBlock" class="image-keep-block">
+                        <span id="imageKeepText" style="color: #aaa; font-size: 14px;">Останется прежняя афиша</span>
+                        <button type="button" id="changeImageBtn" class="small-btn">Изменить</button>
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button type="submit" id="submitBtn" class="action-btn">Добавить событие</button>
+                    <button type="button" id="updateBtn" class="action-btn" style="display: none;">Сохранить событие</button>
+                    <button type="button" id="deleteBtn" class="action-btn danger" style="display: none;">Удалить событие</button>
+                </div>
+                <button type="button" id="cancelEditBtn" class="action-btn cancel" style="display: none;">Отменить редактирование</button>
+
+                <div id="status"></div>
+            </form>
+        </div>
+
+        <!-- 2. ГОЛОСОВАНИЯ И КОММЕНТАРИИ СОБЫТИЯ -->
+        <div class="section-box">
+            <h3 class="section-box-title">Голосования и комментарии события</h3>
+
+            <div class="sub-grid">
+                <div>
+                    <label style="color: #c8a97e; font-weight: 600; margin-bottom: 10px;">Голосования</label>
+                    <div id="eventPollsList"></div>
+
+                    <div class="mini-form">
+                        <div style="font-size: 13px; color: #c8a97e; font-weight: 600; margin-bottom: 10px;" id="pollMiniTitle">
+                            Добавить голосование
+                        </div>
+                        <input type="hidden" id="editPollId" value="">
+                        <div class="form-group" style="margin-bottom: 10px;">
+                            <input type="text" id="evtPollQuestion" placeholder="Вопрос голосования...">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 10px;">
+                            <label class="checkbox-row" style="padding: 8px 10px; font-size: 13px;">
+                                <input type="checkbox" id="evtPollActive" checked>
+                                <span>Активно на странице события</span>
+                            </label>
+                        </div>
+                        <div id="evtPollOptions"></div>
+                        <button type="button" id="evtAddOptionBtn" class="add-opt-btn">+ Добавить вариант</button>
+                        <div class="btn-row">
+                            <button type="button" id="saveEventPollBtn" class="small-btn gold" style="flex: 1;">Добавить голосование</button>
+                            <button type="button" id="cancelPollEditBtn" class="small-btn" style="display: none;">Отмена</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label style="color: #c8a97e; font-weight: 600; margin-bottom: 10px;">Комментарии</label>
+                    <div id="eventCommentSection"></div>
+                </div>
+            </div>
+
+            <div id="subStatus"></div>
+        </div>
+
+        <h3 style="margin-top: 36px;">Текущие события</h3>
+        <div id="admin-events-container">
+            <p class="empty-msg">Загрузка событий...</p>
+        </div>
+    </div>
+
+    <script>
+        const eventForm = document.getElementById('eventForm');
+        const formTitle = document.getElementById('formTitle');
+        const eventIdInput = document.getElementById('eventId');
+        const eventNameInput = document.getElementById('eventName');
+        const eventDateInput = document.getElementById('eventDate');
+        const eventRecommendedInput = document.getElementById('eventRecommended');
+        const eventDescInput = document.getElementById('eventDescription');
+        const eventImageInput = document.getElementById('eventImage');
+        const statusBlock = document.getElementById('status');
+        const subStatusBlock = document.getElementById('subStatus');
+
+        const eventPollsList = document.getElementById('eventPollsList');
+        const evtPollOptions = document.getElementById('evtPollOptions');
+        const evtPollQuestion = document.getElementById('evtPollQuestion');
+        const evtPollActive = document.getElementById('evtPollActive');
+        const editPollIdInput = document.getElementById('editPollId');
+        const pollMiniTitle = document.getElementById('pollMiniTitle');
+        const saveEventPollBtn = document.getElementById('saveEventPollBtn');
+        const cancelPollEditBtn = document.getElementById('cancelPollEditBtn');
+        const eventCommentSection = document.getElementById('eventCommentSection');
+
+        let allEvents = [];
+        let allPolls = [];
+        let allCommentBoxes = [];
+        let editingEventId = null;
+
+        // Черновики для нового события (создаются сразу после POST /api/admin/addEvent с place = "event" + id)
+        let draftPolls = [];
+        let draftCommentEnabled = false;
+        let draftCommentName = 'Обсуждение события';
+        let draftCommentActive = true;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function setStatus(text = '', color = '#fff') {
+            statusBlock.style.color = color;
+            statusBlock.textContent = text;
+        }
+
+        function setSubStatus(text = '', color = '#fff') {
+            subStatusBlock.style.color = color;
+            subStatusBlock.textContent = text;
+        }
+
+        function toDatetimeLocalValue(raw) {
+            if (!raw) return '';
+            const ruMatch = String(raw).match(/^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}:\d{2})/);
+            if (ruMatch) return `${ruMatch[3]}-${ruMatch[2]}-${ruMatch[1]}T${ruMatch[4]}`;
+            const isoMatch = String(raw).match(/^(\d{4}-\d{2}-\d{2})[T\s](\d{2}:\d{2})/);
+            if (isoMatch) return `${isoMatch[1]}T${isoMatch[2]}`;
+            return '';
+        }
+
+        // === ВАРИАНТЫ ГОЛОСОВАНИЯ ===
+
+        function createPollOptionRow(text = '', id = 0) {
+            const row = document.createElement('div');
+            row.className = 'option-row';
+            row.dataset.optionId = id;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.maxLength = 255;
+            input.placeholder = 'Вариант ответа...';
+            input.value = text;
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'remove-opt-btn';
+            delBtn.textContent = '×';
+            delBtn.addEventListener('click', () => {
+                if (evtPollOptions.children.length <= 2) {
+                    alert('Минимум 2 варианта ответа.');
+                    return;
+                }
+                row.remove();
+            });
+
+            row.appendChild(input);
+            row.appendChild(delBtn);
+            evtPollOptions.appendChild(row);
+        }
+
+        function resetPollMiniForm() {
+            editPollIdInput.value = '';
+            evtPollQuestion.value = '';
+            evtPollActive.checked = true;
+            evtPollOptions.innerHTML = '';
+            createPollOptionRow('', 0);
+            createPollOptionRow('', 0);
+
+            pollMiniTitle.textContent = editingEventId
+                ? 'Новое голосование'
+                : 'Новое голосование (сохранится вместе с событием)';
+            saveEventPollBtn.textContent = editingEventId ? 'Создать голосование' : 'Добавить голосование';
+            cancelPollEditBtn.style.display = 'none';
+        }
+
+        document.getElementById('evtAddOptionBtn').addEventListener('click', () => createPollOptionRow('', 0));
+        cancelPollEditBtn.addEventListener('click', resetPollMiniForm);
+
+        function collectPollMiniOptions(resetIds = false) {
+            const opts = [];
+            evtPollOptions.querySelectorAll('.option-row').forEach(row => {
+                const text = row.querySelector('input').value.trim();
+                if (text) {
+                    opts.push({
+                        id: resetIds ? 0 : Number(row.dataset.optionId || 0),
+                        text
+                    });
+                }
+            });
+            return opts;
+        }
+
+        // === ГОЛОСОВАНИЯ СОБЫТИЯ ===
+
+        function renderEventPollsSection() {
+            if (editingEventId === null) {
+                if (draftPolls.length === 0) {
+                    eventPollsList.innerHTML = '<p style="color: #777; font-size: 13px; margin: 0 0 10px;">Голосования ещё не добавлены.</p>';
+                    return;
+                }
+                eventPollsList.innerHTML = draftPolls.map((p, idx) => `
+                        <div class="sub-card">
+                            <div class="sub-card-top">
+                                <span class="sub-card-title">${escapeHtml(p.question)}</span>
+                                <span class="badge ${p.isActive ? 'badge-cmt' : 'badge-closed'}">${p.isActive ? 'Активно' : 'Закрыто'}</span>
+                            </div>
+                            <div class="sub-card-opts">
+                                ${p.options.map(o => `<div class="sub-card-opt"><span>${escapeHtml(o.text)}</span></div>`).join('')}
+                            </div>
+                            <div class="sub-card-actions">
+                                <button type="button" class="small-btn danger" onclick="removeDraftPoll(${idx})">Удалить</button>
+                            </div>
+                        </div>
+                    `).join('');
+                return;
+            }
+
+            const eventPolls = allPolls.filter(p => p.place === `event${editingEventId}`);
+            if (eventPolls.length === 0) {
+                eventPollsList.innerHTML = '<p style="color: #777; font-size: 13px; margin: 0 0 10px;">У этого события пока нет голосований.</p>';
+                return;
+            }
+
+            eventPollsList.innerHTML = eventPolls.map(poll => `
+                    <div class="sub-card">
+                        <div class="sub-card-top">
+                            <span class="sub-card-title">${escapeHtml(poll.question)}</span>
+                            <span class="badge ${poll.isActive ? 'badge-cmt' : 'badge-closed'}">${poll.isActive ? 'Активно' : 'Закрыто'}</span>
+                        </div>
+                        <div class="sub-card-opts">
+                            ${(poll.options || []).map(o => `
+                                <div class="sub-card-opt">
+                                    <span>${escapeHtml(o.text)}</span>
+                                    <span style="color: #c8a97e;">${Number(o.votes) || 0}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div style="font-size: 12px; color: #888;">Всего голосов: ${Number(poll.totalVotes) || 0}</div>
+                        <div class="sub-card-actions">
+                            <button type="button" class="small-btn" onclick="startEditExistingPoll(${poll.id})">Изменить</button>
+                            <button type="button" class="small-btn danger" onclick="deleteExistingPoll(${poll.id})">Удалить</button>
+                        </div>
+                    </div>
+                `).join('');
+        }
+
+        function removeDraftPoll(idx) {
+            draftPolls.splice(idx, 1);
+            renderEventPollsSection();
+        }
+
+        function startEditExistingPoll(pollId) {
+            const poll = allPolls.find(p => p.id === pollId);
+            if (!poll) return;
+
+            editPollIdInput.value = poll.id;
+            evtPollQuestion.value = poll.question || '';
+            evtPollActive.checked = Boolean(poll.isActive);
+            evtPollOptions.innerHTML = '';
+            (poll.options || []).forEach(o => createPollOptionRow(o.text, o.id));
+            if (evtPollOptions.children.length < 2) {
+                createPollOptionRow('', 0);
+                createPollOptionRow('', 0);
+            }
+
+            pollMiniTitle.textContent = 'Редактирование голосования';
+            saveEventPollBtn.textContent = 'Сохранить голосование';
+            cancelPollEditBtn.style.display = 'inline-block';
+        }
+
+        saveEventPollBtn.addEventListener('click', async () => {
+            const question = evtPollQuestion.value.trim();
+            const isEdit = Boolean(editPollIdInput.value);
+            const options = collectPollMiniOptions(!isEdit);
+
+            if (!question) {
+                setSubStatus('Введите вопрос голосования.', '#f44336');
+                return;
+            }
+            if (options.length < 2) {
+                setSubStatus('Укажите минимум 2 варианта ответа.', '#f44336');
+                return;
+            }
+
+            if (editingEventId === null) {
+                draftPolls.push({ question, isActive: evtPollActive.checked, options });
+                resetPollMiniForm();
+                renderEventPollsSection();
+                setSubStatus('Голосование добавлено (сохранится вместе с событием).', '#4caf50');
+                return;
+            }
+
+            const payload = isEdit
+                ? { id: Number(editPollIdInput.value), question, isActive: evtPollActive.checked, options }
+                : { question, place: `event${editingEventId}`, isActive: evtPollActive.checked, options };
+
+            setSubStatus('Сохранение голосования...', '#fff');
+            try {
+                const res = await fetch('/api/admin/poll', {
+                    method: isEdit ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    resetPollMiniForm();
+                    setSubStatus(isEdit ? 'Голосование обновлено!' : 'Голосование создано!', '#4caf50');
+                    await fetchAllData();
+                } else {
+                    setSubStatus((await res.text()) || `Ошибка: ${res.status}`, '#f44336');
+                }
+            } catch (_) {
+                setSubStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        async function deleteExistingPoll(pollId) {
+            if (!confirm('Удалить это голосование и все его голоса?')) return;
+            setSubStatus('Удаление голосования...', '#fff');
+            try {
+                const res = await fetch(`/api/admin/poll?id=${encodeURIComponent(pollId)}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: pollId })
+                });
+                if (res.ok) {
+                    if (Number(editPollIdInput.value) === pollId) resetPollMiniForm();
+                    setSubStatus('Голосование удалено', '#4caf50');
+                    await fetchAllData();
+                } else {
+                    setSubStatus(`Ошибка: ${res.status}`, '#f44336');
+                }
+            } catch (_) {
+                setSubStatus('Ошибка сети', '#f44336');
+            }
+        }
+
+        // === КОММЕНТАРИИ СОБЫТИЯ ===
+
+        function renderEventCommentsSection() {
+            if (editingEventId === null) {
+                eventCommentSection.innerHTML = `
+                        <div class="mini-form" style="margin-top: 0;">
+                            <label class="checkbox-row" style="padding: 10px; font-size: 14px; margin-bottom: 10px;">
+                                <input type="checkbox" id="draftCommentCheck" ${draftCommentEnabled ? 'checked' : ''}>
+                                <span>Включить комментарии к событию</span>
+                            </label>
+                            <div id="draftCommentFields" style="display: ${draftCommentEnabled ? 'block' : 'none'};">
+                                <div class="form-group" style="margin-bottom: 10px;">
+                                    <label>Заголовок блока</label>
+                                    <input type="text" id="draftCommentNameInput" value="${escapeHtml(draftCommentName)}" maxlength="255" placeholder="Обсуждение события">
+                                </div>
+                                <label class="checkbox-row" style="padding: 8px 10px; font-size: 13px;">
+                                    <input type="checkbox" id="draftCommentActiveCheck" ${draftCommentActive ? 'checked' : ''}>
+                                    <span>Блок активен</span>
+                                </label>
+                            </div>
+                        </div>
+                    `;
+
+                document.getElementById('draftCommentCheck').addEventListener('change', (e) => {
+                    draftCommentEnabled = e.target.checked;
+                    document.getElementById('draftCommentFields').style.display = draftCommentEnabled ? 'block' : 'none';
+                });
+                document.getElementById('draftCommentNameInput').addEventListener('input', (e) => {
+                    draftCommentName = e.target.value;
+                });
+                document.getElementById('draftCommentActiveCheck').addEventListener('change', (e) => {
+                    draftCommentActive = e.target.checked;
+                });
+                return;
+            }
+
+            const box = allCommentBoxes.find(b => b.place === `event${editingEventId}`);
+            if (!box) {
+                eventCommentSection.innerHTML = `
+                        <div class="mini-form" style="margin-top: 0;">
+                            <p style="color: #888; font-size: 13px; margin: 0 0 10px;">
+                                Комментарии для этого события не подключены.
+                            </p>
+                            <div class="form-group" style="margin-bottom: 10px;">
+                                <input type="text" id="newBoxNameInput" value="Обсуждение события" maxlength="255" placeholder="Название блока комментариев">
+                            </div>
+                            <label class="checkbox-row" style="padding: 8px 10px; font-size: 13px; margin-bottom: 10px;">
+                                <input type="checkbox" id="newBoxActiveCheck" checked>
+                                <span>Блок активен</span>
+                            </label>
+                            <button type="button" class="small-btn gold" style="width: 100%;" onclick="createEventCommentBox()">
+                                Подключить комментарии
+                            </button>
+                        </div>
+                    `;
+                return;
+            }
+
+            const comments = Array.isArray(box.comments) ? box.comments : [];
+            const commentsListHtml = comments.length > 0
+                ? `<div class="mod-list">
+                        ${comments.map(c => `
+                            <div class="mod-item">
+                                <div style="flex: 1; min-width: 0;">
+                                    <div class="mod-author">${escapeHtml(c.name)}</div>
+                                    <p class="mod-text">${escapeHtml(c.txt)}</p>
+                                </div>
+                                <button type="button" class="small-btn danger" title="Удалить комментарий" onclick="deleteSingleComment(${c.id})">×</button>
+                            </div>
+                        `).join('')}
+                       </div>`
+                : '<p style="color: #777; font-size: 13px; margin: 10px 0 0;">Комментариев пока нет.</p>';
+
+            eventCommentSection.innerHTML = `
+                    <div class="sub-card">
+                        <div class="form-group" style="margin-bottom: 10px;">
+                            <label>Название блока комментариев</label>
+                            <input type="text" id="editBoxNameInput" value="${escapeHtml(box.name)}" maxlength="255">
+                        </div>
+                        <label class="checkbox-row" style="padding: 8px 10px; font-size: 13px; margin-bottom: 10px;">
+                            <input type="checkbox" id="editBoxActiveCheck" ${box.isActive ? 'checked' : ''}>
+                            <span>Блок активен (виден гостям)</span>
+                        </label>
+                        <div class="sub-card-actions">
+                            <button type="button" class="small-btn gold" style="flex: 1;" onclick="updateEventCommentBox(${box.id})">Сохранить блок</button>
+                            <button type="button" class="small-btn danger" onclick="deleteEventCommentBox(${box.id})">Удалить блок</button>
+                        </div>
+                        <div style="font-size: 12px; color: #aaa; margin-top: 12px;">
+                            Комментарии (${comments.length}):
+                        </div>
+                        ${commentsListHtml}
+                    </div>
+                `;
+        }
+
+        async function createEventCommentBox() {
+            if (!editingEventId) return;
+            const name = document.getElementById('newBoxNameInput').value.trim() || 'Обсуждение события';
+            const isActive = document.getElementById('newBoxActiveCheck').checked;
+
+            setSubStatus('Подключение комментариев...', '#fff');
+            try {
+                const res = await fetch('/api/admin/comments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, place: `event${editingEventId}`, isActive })
+                });
+                if (res.ok) {
+                    setSubStatus('Комментарии подключены!', '#4caf50');
+                    await fetchAllData();
+                } else {
+                    setSubStatus((await res.text()) || `Ошибка: ${res.status}`, '#f44336');
+                }
+            } catch (_) {
+                setSubStatus('Ошибка сети', '#f44336');
+            }
+        }
+
+        async function updateEventCommentBox(boxId) {
+            const name = document.getElementById('editBoxNameInput').value.trim();
+            const isActive = document.getElementById('editBoxActiveCheck').checked;
+            if (!name) return;
+
+            setSubStatus('Сохранение блока комментариев...', '#fff');
+            try {
+                const res = await fetch('/api/admin/comments', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: boxId, name, isActive })
+                });
+                if (res.ok) {
+                    setSubStatus('Блок комментариев обновлён!', '#4caf50');
+                    await fetchAllData();
+                } else {
+                    setSubStatus((await res.text()) || `Ошибка: ${res.status}`, '#f44336');
+                }
+            } catch (_) {
+                setSubStatus('Ошибка сети', '#f44336');
+            }
+        }
+
+        async function deleteEventCommentBox(boxId) {
+            if (!confirm('Удалить блок комментариев вместе со всеми сообщениями?')) return;
+            setSubStatus('Удаление блока комментариев...', '#fff');
+            try {
+                const res = await fetch(`/api/admin/comments?id=${encodeURIComponent(boxId)}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: boxId })
+                });
+                if (res.ok) {
+                    setSubStatus('Блок комментариев удалён', '#4caf50');
+                    await fetchAllData();
+                } else {
+                    setSubStatus(`Ошибка: ${res.status}`, '#f44336');
+                }
+            } catch (_) {
+                setSubStatus('Ошибка сети', '#f44336');
+            }
+        }
+
+        async function deleteSingleComment(commentId) {
+            if (!confirm('Удалить этот комментарий?')) return;
+            try {
+                const res = await fetch(`/api/admin/comment?id=${encodeURIComponent(commentId)}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: commentId })
+                });
+                if (res.ok) {
+                    setSubStatus('Комментарий удалён', '#4caf50');
+                    await fetchAllData();
+                }
+            } catch (_) { }
+        }
+
+        // === ЗАГРУЗКА И ОТРИСОВКА СОБЫТИЙ ===
+
+        async function fetchAllData() {
+            const container = document.getElementById('admin-events-container');
+            try {
+                const [evRes, pollRes, cmtRes] = await Promise.all([
+                    fetch('/api/events'),
+                    fetch('/api/admin/poll'),
+                    fetch('/api/admin/comments')
+                ]);
+
+                allEvents = evRes.ok ? await evRes.json() : [];
+                allPolls = pollRes.ok ? await pollRes.json() : [];
+                allCommentBoxes = cmtRes.ok ? await cmtRes.json() : [];
+
+                renderEventsGrid();
+                renderEventPollsSection();
+                renderEventCommentsSection();
+            } catch (err) {
+                console.warn('Ошибка загрузки данных:', err);
+                container.innerHTML = '<p class="empty-msg" style="color: #f44336;">Ошибка загрузки событий.</p>';
+            }
+        }
+
+        function renderEventsGrid() {
+            const container = document.getElementById('admin-events-container');
+            if (!Array.isArray(allEvents) || allEvents.length === 0) {
+                container.innerHTML = '<p class="empty-msg">Событий пока нет.</p>';
+                return;
+            }
+
+            container.innerHTML = allEvents.map(evt => {
+                const place = `event${evt.id}`;
+                const pollsCount = allPolls.filter(p => p.place === place).length;
+                const box = allCommentBoxes.find(b => b.place === place);
+                const commentsCount = box && Array.isArray(box.comments) ? box.comments.length : 0;
+
+                const img = escapeHtml(evt.imageUrl || evt.image_url || '/img/dish-placeholder.png');
+                const dateStr = escapeHtml(evt.event_date || evt.formatted_date || 'Без даты');
+
+                return `
+                        <div class="event-card ${editingEventId === evt.id ? 'selected' : ''}"
+                             onclick="fillEventForEdit(${evt.id})">
+                            <img src="${img}" alt="${escapeHtml(evt.name)}" onerror="this.src='/img/dish-placeholder.png'">
+                            <div class="badges-row">
+                                <span class="badge badge-date">${dateStr}</span>
+                                ${pollsCount > 0 ? `<span class="badge badge-poll">Опросов: ${pollsCount}</span>` : ''}
+                                ${box ? `<span class="badge badge-cmt">Комменты: ${commentsCount}</span>` : ''}
+                            </div>
+                            <div class="event-card-title">${escapeHtml(evt.name)}</div>
+                            ${evt.description ? `<div class="event-card-desc">${escapeHtml(evt.description)}</div>` : ''}
+                        </div>
+                    `;
+            }).join('');
+        }
+
+        // === РЕЖИМ РЕДАКТИРОВАНИЯ / СБРОС ===
+
+        function fillEventForEdit(id) {
+            const evt = allEvents.find(e => e.id === id);
+            if (!evt) return;
+
+            editingEventId = evt.id;
+            formTitle.textContent = `Редактирование события`;
+            eventIdInput.value = evt.id;
+            eventNameInput.value = evt.name || '';
+            eventDateInput.value = toDatetimeLocalValue(evt.event_date || evt.formatted_date);
+            eventRecommendedInput.checked = Boolean(evt.recommended);
+            eventDescInput.value = evt.description || '';
+
+            eventImageInput.disabled = true;
+            eventImageInput.value = '';
+            document.getElementById('imageUploadBlock').style.display = 'none';
+            document.getElementById('imageKeepBlock').style.display = 'flex';
+            document.getElementById('changeImageBtn').textContent = 'Изменить';
+            document.getElementById('imageKeepText').textContent = 'Останется прежняя афиша';
+
+            document.getElementById('submitBtn').style.display = 'none';
+            document.getElementById('updateBtn').style.display = 'block';
+            document.getElementById('deleteBtn').style.display = 'block';
+            document.getElementById('cancelEditBtn').style.display = 'block';
+
+            resetPollMiniForm();
+            renderEventPollsSection();
+            renderEventCommentsSection();
+            renderEventsGrid();
+
+            setStatus('');
+            setSubStatus('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFormToCreate() {
+            editingEventId = null;
+            formTitle.textContent = 'Добавить событие';
+            eventForm.reset();
+            eventIdInput.value = '';
+            eventRecommendedInput.checked = false;
+
+            eventImageInput.disabled = false;
+            document.getElementById('imageUploadBlock').style.display = 'block';
+            document.getElementById('imageKeepBlock').style.display = 'none';
+
+            document.getElementById('submitBtn').style.display = 'block';
+            document.getElementById('updateBtn').style.display = 'none';
+            document.getElementById('deleteBtn').style.display = 'none';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+
+            draftPolls = [];
+            draftCommentEnabled = false;
+            draftCommentName = 'Обсуждение события';
+            draftCommentActive = true;
+
+            resetPollMiniForm();
+            renderEventPollsSection();
+            renderEventCommentsSection();
+            renderEventsGrid();
+
+            setStatus('');
+            setSubStatus('');
+        }
+
+        document.getElementById('cancelEditBtn').addEventListener('click', resetFormToCreate);
+
+        document.getElementById('changeImageBtn').addEventListener('click', function () {
+            const uploadBlock = document.getElementById('imageUploadBlock');
+            const keepText = document.getElementById('imageKeepText');
+
+            if (eventImageInput.disabled) {
+                eventImageInput.disabled = false;
+                uploadBlock.style.display = 'block';
+                this.textContent = 'Отменить';
+                keepText.textContent = 'Загрузка новой афиши';
+            } else {
+                eventImageInput.disabled = true;
+                eventImageInput.value = '';
+                uploadBlock.style.display = 'none';
+                this.textContent = 'Изменить';
+                keepText.textContent = 'Останется прежняя афиша';
+            }
+        });
+
+        // === СОЗДАНИЕ / ОБНОВЛЕНИЕ / УДАЛЕНИЕ СОБЫТИЯ ===
+
+        eventForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (editingEventId !== null) return;
+
+            setStatus('Создание события...', '#fff');
+            const formData = new FormData(eventForm);
+
+            try {
+                const res = await fetch('/api/admin/addEvent', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!res.ok) {
+                    setStatus((await res.text()) || `Ошибка сервера: ${res.status}`, '#f44336');
+                    return;
+                }
+
+                const createdEvent = await res.json();
+                const autoPlace = `event${createdEvent.id}`;
+
+                for (const poll of draftPolls) {
+                    await fetch('/api/admin/poll', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            question: poll.question,
+                            place: autoPlace,
+                            isActive: poll.isActive,
+                            options: poll.options
+                        })
+                    });
+                }
+
+                if (draftCommentEnabled) {
+                    await fetch('/api/admin/comments', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: (draftCommentName || '').trim() || 'Обсуждение события',
+                            place: autoPlace,
+                            isActive: draftCommentActive
+                        })
+                    });
+                }
+
+                resetFormToCreate();
+                setStatus('Событие успешно создано!', '#4caf50');
+                await fetchAllData();
+            } catch (_) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        document.getElementById('updateBtn').addEventListener('click', async () => {
+            if (!editingEventId) return;
+            if (!eventForm.reportValidity()) return;
+
+            setStatus('Сохранение события...', '#fff');
+            const formData = new FormData(eventForm);
+
+            try {
+                const res = await fetch('/api/admin/changeEvent', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (res.ok) {
+                    setStatus('Событие обновлено!', '#4caf50');
+                    await fetchAllData();
+                } else {
+                    setStatus((await res.text()) || `Ошибка сервера: ${res.status}`, '#f44336');
+                }
+            } catch (_) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        document.getElementById('deleteBtn').addEventListener('click', async () => {
+            if (!editingEventId) return;
+            if (!confirm('Удалить событие вместе со всеми его голосованиями и комментариями?')) return;
+
+            setStatus('Удаление...', '#fff');
+            const formData = new FormData();
+            formData.append('id', editingEventId);
+
+            try {
+                const res = await fetch('/api/admin/deleteEvent', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (res.ok) {
+                    resetFormToCreate();
+                    setStatus('Событие удалено!', '#4caf50');
+                    await fetchAllData();
+                } else {
+                    setStatus(`Ошибка сервера: ${res.status}`, '#f44336');
+                }
+            } catch (_) {
+                setStatus('Ошибка сети', '#f44336');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            resetPollMiniForm();
+            renderEventCommentsSection();
+            fetchAllData();
+        });
+    </script>
+</body>
+</html>

@@ -144,10 +144,6 @@ namespace {
         return s.substr(start, end - start + 1);
     }
 
-    bool isMainCommentPlace(const std::string& place) {
-        return place.rfind("main", 0) == 0;
-    }
-
     int extractIdFromReq(const drogon::HttpRequestPtr& req) {
         auto json = req->getJsonObject();
         if (json && json->isMember("id") && (*json)["id"].isInt()) {
@@ -213,14 +209,6 @@ void CommentController::addCommentBox(const drogon::HttpRequestPtr& req,
             place = "main01";
         }
 
-        if (!isMainCommentPlace(place)) {
-            auto resp = drogon::HttpResponse::newHttpResponse();
-            resp->setStatusCode(drogon::k400BadRequest);
-            resp->setBody("Создание блоков в этой панели доступно только для главной страницы (main...)");
-            callback(resp);
-            return;
-        }
-
         bool isActive = (json->isMember("isActive") && (*json)["isActive"].isBool())
             ? (*json)["isActive"].asBool()
             : true;
@@ -250,7 +238,6 @@ void CommentController::addCommentBox(const drogon::HttpRequestPtr& req,
         callback(resp);
     }
 }
-
 void CommentController::updateCommentBox(const drogon::HttpRequestPtr& req,
     std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
     try {
@@ -279,33 +266,12 @@ void CommentController::updateCommentBox(const drogon::HttpRequestPtr& req,
             ? (*json)["isActive"].asBool()
             : true;
 
-        std::string placeToSave;
-        bool found = false;
-        for (const auto& box : CommentRepository::SelectAllCommentBoxes()) {
-            if (box.id == id) {
-                found = true;
-                if (isMainCommentPlace(box.place) && json->isMember("place") && (*json)["place"].isString()) {
-                    std::string reqPlace = trimAdminCommentStr((*json)["place"].asString());
-                    if (isMainCommentPlace(reqPlace)) {
-                        placeToSave = reqPlace;
-                    }
-                }
-                break;
-            }
-        }
-
-        if (!found) {
+        // Передаём пустой place — репозиторий сохранит исходную привязку в БД
+        CommentBox updatedBox(id, std::move(name), {}, "", isActive);
+        if (!CommentRepository::UpdateCommentBox(updatedBox)) {
             auto resp = drogon::HttpResponse::newHttpResponse();
             resp->setStatusCode(drogon::k404NotFound);
             resp->setBody("Блок комментариев не найден");
-            callback(resp);
-            return;
-        }
-
-        CommentBox updatedBox(id, std::move(name), {}, std::move(placeToSave), isActive);
-        if (!CommentRepository::UpdateCommentBox(updatedBox)) {
-            auto resp = drogon::HttpResponse::newHttpResponse();
-            resp->setStatusCode(drogon::k500InternalServerError);
             callback(resp);
             return;
         }

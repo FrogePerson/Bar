@@ -233,3 +233,117 @@ bool PollRepository::DeletePoll(Poll& poll) {
     auto res = client->execSqlSync("DELETE FROM polls WHERE id = $1", poll.id);
     return res.affectedRows() > 0;
 }
+
+std::vector<Poll> PollRepository::GetActivePollsByPlace(const std::string& place, const std::string& voterId) {
+    auto client = drogon::app().getDbClient();
+
+    auto pollsRes = client->execSqlSync(
+        "SELECT id, question, place, is_active "
+        "FROM polls "
+        "WHERE place = $1 AND is_active = true "
+        "ORDER BY created_at ASC, id ASC",
+        place
+    );
+
+    std::vector<Poll> polls;
+    polls.reserve(pollsRes.size());
+
+    std::unordered_map<int, size_t> idToIndex;
+    for (const auto& row : pollsRes) {
+        int id = row["id"].as<int>();
+        idToIndex[id] = polls.size();
+
+        polls.emplace_back(
+            id,
+            row["question"].as<std::string>(),
+            row["place"].as<std::string>(),
+            row["is_active"].as<bool>(),
+            0
+        );
+    }
+
+    if (polls.empty()) {
+        return polls;
+    }
+
+    auto optionsRes = client->execSqlSync(
+        "SELECT o.id, o.poll_id, o.text, "
+        "       COUNT(v.id) AS votes_count, "
+        "       COALESCE(BOOL_OR(v.voter_id = $1), false) AS voted_by_me "
+        "FROM poll_options o "
+        "JOIN polls p ON p.id = o.poll_id "
+        "LEFT JOIN poll_votes v ON v.option_id = o.id "
+        "WHERE p.place = $2 AND p.is_active = true "
+        "GROUP BY o.id, o.poll_id, o.text "
+        "ORDER BY o.id ASC",
+        voterId, place
+    );
+
+    for (const auto& oRow : optionsRes) {
+        int pollId = oRow["poll_id"].as<int>();
+        auto it = idToIndex.find(pollId);
+        if (it == idToIndex.end()) continue;
+
+        int count = oRow["votes_count"].as<int>();
+        polls[it->second].totalVotes += count;
+        polls[it->second].options.emplace_back(
+            oRow["id"].as<int>(),
+            oRow["text"].as<std::string>(),
+            count,
+            oRow["voted_by_me"].as<bool>()
+        );
+    }
+
+    return polls;
+}
+
+std::optional<Poll> PollRepository::GetPollByOptionId(int optionId, const std::string& voterId) {
+    auto client = drogon::app().getDbClient();
+
+    auto pollRes = client->execSqlSync(
+        "SELECT p.id, p.question, p.place, p.is_active "
+        "FROM polls p "
+        "JOIN poll_options o ON o.poll_id = p.id "
+        "WHERE o.id = $1 "
+        "LIMIT 1",
+        optionId
+    );
+
+    if (pollRes.empty()) {
+        return std::nullopt;
+    }
+
+    int pollId = pollRes[0]["id"].as<int>();
+    std::string question = pollRes[0]["question"].as<std::string>();
+    std::string pollPlace = pollRes[0]["place"].as<std::string>();
+    bool isActive = pollRes[0]["is_active"].as<bool>();
+
+    auto optionsRes = client->execSqlSync(
+        "SELECT o.id, o.text, "
+        "       COUNT(v.id) AS votes_count, "
+        "       COALESCE(BOOL_OR(v.voter_id = $1), false) AS voted_by_me "
+        "FROM poll_options o "
+        "LEFT JOIN poll_votes v ON v.option_id = o.id "
+        "WHERE o.poll_id = $2 "
+        "GROUP BY o.id, o.text "
+        "ORDER BY o.id ASC",
+        voterId, pollId
+    );
+
+    std::vector<PollOption> options;
+    options.reserve(optionsRes.size());
+    int totalVotes = 0;
+
+    for (const auto& oRow : optionsRes) {
+        int count = oRow["votes_count"].as<int>();
+        totalVotes += count;
+        options.emplace_back(
+            oRow["id"].as<int>(),
+            oRow["text"].as<std::string>(),
+            count,
+            oRow["voted_by_me"].as<bool>()
+        );
+    }
+
+    return Poll(pollId, std::move(question), std::move(pollPlace), isActive, totalVotes, std::move(options));
+}

@@ -510,23 +510,44 @@ async function cancelMyBooking() {
 
 
 // Загружает опрос для конкретного контейнера по его data-place
-async function fetchPoll(container) {
+async function fetchPolls(container) {
     const place = container.dataset.place || 'main01';
 
+    // Удаляем ранее дорисованные дополнительные карточки при повторном вызове
+    let next = container.nextElementSibling;
+    while (next && next.classList.contains('poll-widget-extra') && next.dataset.place === place) {
+        const toRemove = next;
+        next = next.nextElementSibling;
+        toRemove.remove();
+    }
+
     try {
-        const response = await fetch(`/api/poll?place=${encodeURIComponent(place)}`);
-        if (response.status === 404) {
-            // Если активного опроса для этого места нет — просто скрываем блок
-            container.style.display = 'none';
-            return;
-        }
+        const response = await fetch(`/api/polls?place=${encodeURIComponent(place)}`);
         if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
 
-        const poll = await response.json();
+        const polls = await response.json();
+        if (!Array.isArray(polls) || polls.length === 0) {
+            container.style.display = 'none';
+            container.innerHTML = '';
+            return;
+        }
+
+        // Первый опрос рендерим в исходный контейнер
         container.style.display = '';
-        renderPoll(container, poll);
+        renderPoll(container, polls[0]);
+
+        // Остальные опросы вставляем отдельными карточками .poll-widget сразу после него
+        let anchor = container;
+        for (let i = 1; i < polls.length; i++) {
+            const extra = document.createElement('div');
+            extra.className = 'poll-widget poll-widget-extra';
+            extra.dataset.place = place;
+            renderPoll(extra, polls[i]);
+            anchor.insertAdjacentElement('afterend', extra);
+            anchor = extra;
+        }
     } catch (err) {
-        console.warn(`Не удалось загрузить опрос (${place}):`, err);
+        console.warn(`Не удалось загрузить опросы (${place}):`, err);
         container.style.display = 'none';
     }
 }
@@ -565,8 +586,6 @@ async function voteInPoll(optionId, buttonEl) {
     if (!container) return;
 
     const place = container.dataset.place || 'main01';
-
-    // Блокируем кнопки на время запроса, чтобы не было двойных кликов
     container.querySelectorAll('.poll-option').forEach(btn => btn.disabled = true);
 
     try {
@@ -581,18 +600,15 @@ async function voteInPoll(optionId, buttonEl) {
         const updatedPoll = await response.json();
         if (updatedPoll && updatedPoll.options) {
             renderPoll(container, updatedPoll);
-        } else {
-            fetchPoll(container);
         }
     } catch (err) {
         console.error('Ошибка при голосовании:', err);
         container.querySelectorAll('.poll-option').forEach(btn => btn.disabled = false);
     }
 }
-
 // Автоматически инициализируем все блоки .poll-widget на странице
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.poll-widget').forEach(fetchPoll);
+    document.querySelectorAll('.poll-widget:not(.poll-widget-extra)').forEach(fetchPolls);
 });
 
 async function fetchCommentBox(container) {
@@ -607,6 +623,10 @@ async function fetchCommentBox(container) {
         if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
 
         const box = await response.json();
+        if (!box || !box.id) {
+            container.style.display = 'none';
+            return;
+        }
         container.style.display = '';
         renderCommentBox(container, box);
     } catch (err) {
