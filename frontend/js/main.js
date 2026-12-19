@@ -215,6 +215,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const AUTOPLAY_DELAY = 4000;
     let autoplayTimer = null;
 
+    function getScrollStep() {
+        const firstCard = container.querySelector('.event-banner-slide');
+        if (!firstCard) return container.clientWidth * 0.85;
+        const gap = parseFloat(getComputedStyle(container).gap) || 20;
+        return firstCard.offsetWidth + gap;
+    }
+
     function scrollNext() {
         if (container.scrollWidth <= container.clientWidth + 5) return;
 
@@ -222,7 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isAtEnd) {
             container.scrollTo({ left: 0, behavior: 'smooth' });
         } else {
-            container.scrollBy({ left: container.clientWidth * 0.9, behavior: 'smooth' });
+            container.scrollBy({ left: getScrollStep(), behavior: 'smooth' });
         }
     }
 
@@ -232,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (container.scrollLeft <= 10) {
             container.scrollTo({ left: container.scrollWidth, behavior: 'smooth' });
         } else {
-            container.scrollBy({ left: -container.clientWidth * 0.9, behavior: 'smooth' });
+            container.scrollBy({ left: -getScrollStep(), behavior: 'smooth' });
         }
     }
 
