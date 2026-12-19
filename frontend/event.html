@@ -208,30 +208,34 @@
         }
 
         /* Кнопки действий */
+        /* Кнопки действий */
         .event-actions {
             display: flex;
+            align-items: center;
             gap: 12px;
             flex-wrap: wrap;
             margin-top: auto;
         }
 
             .event-actions .btn {
+                box-sizing: border-box;
+                margin: 0;
                 padding: 14px 24px;
+                font-family: inherit;
                 font-size: 15px;
+                font-weight: 600;
+                line-height: 1.2;
                 border-radius: 8px;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
                 gap: 8px;
+                flex: 0 0 auto;
+                width: auto;
                 cursor: pointer;
                 text-decoration: none;
+                white-space: nowrap;
             }
-
-        .event-share-status {
-            margin-top: 12px;
-            font-size: 13px;
-            color: #4caf50;
-        }
 
         /* Состояния загрузки и ошибки */
         .event-state-box {
@@ -368,6 +372,7 @@
 
             .event-actions {
                 flex-direction: column;
+                align-items: stretch;
             }
 
                 .event-actions .btn {
@@ -788,7 +793,7 @@
                                     <div class="event-actions">
                                         <button type="button" class="btn btn-outline" onclick="openBookingModal()">Забронировать столик</button>
                                         <button type="button" class="btn btn-outline" onclick="shareEvent()">Поделиться</button>
-                                        <a href="index.html#menu" class="btn btn-outline">Меню бара</a>
+                                        <a href="index.html#menu" class="btn btn-outline">Меню</a>
                                     </div>
                                     <div id="shareStatus" class="event-share-status"></div>
                                 </div>
