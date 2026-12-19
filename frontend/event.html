@@ -9,51 +9,322 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <style>
-        /* Специфичные стили для страницы одного события */
-        .event-detail-hero {
-            height: 60vh;
-            min-height: 400px;
+        body {
+            background-color: #111;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main {
+            flex: 1;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Размытый фоновый градиент из афиши */
+        .event-ambient-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 540px;
             background-size: cover;
             background-position: center;
+            filter: blur(45px) brightness(0.32) saturate(1.15);
+            transform: scale(1.15);
+            z-index: 0;
+            pointer-events: none;
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0) 100%);
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0) 100%);
+        }
+
+        .event-page-wrap {
             position: relative;
-            display: flex;
-            align-items: flex-end;
-            padding-bottom: 50px;
+            z-index: 1;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 130px 20px 80px;
         }
-        .event-detail-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, rgba(14,14,17,1) 0%, rgba(14,14,17,0.5) 50%, rgba(14,14,17,0.2) 100%);
-        }
-        .event-detail-content {
-            position: relative;
-            z-index: 2;
-            max-width: 800px;
-        }
-        .event-detail-date {
-            color: var(--accent);
-            font-weight: 600;
-            font-size: 1.2rem;
-            letter-spacing: 2px;
-            margin-bottom: 10px;
-            display: block;
-        }
-        .event-detail-desc {
-            margin-top: 40px;
-            font-size: 1.1rem;
-            color: var(--text-secondary);
-            line-height: 1.8;
-            white-space: pre-wrap; /* Сохраняет абзацы из базы данных */
-        }
-        .back-link {
-            display: inline-block;
-            margin-bottom: 20px;
-            color: var(--text-secondary);
+
+        .event-back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 28px;
+            color: #aaa;
             text-decoration: none;
-            transition: color 0.3s;
+            font-size: 14px;
+            letter-spacing: 0.4px;
+            transition: color 0.2s, transform 0.2s;
         }
-        .back-link:hover {
-            color: var(--accent);
+
+            .event-back-link:hover {
+                color: var(--accent, #c8a97e);
+                transform: translateX(-3px);
+            }
+
+        /* Главная карточка события (2 колонки) */
+        .event-showcase {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 44px;
+            align-items: stretch;
+            background: rgba(22, 22, 24, 0.86);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            padding: 32px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Левая колонка: вертикальная афиша */
+        .event-poster-box {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #181818;
+            border: 1px solid rgba(200, 169, 126, 0.3);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+            cursor: zoom-in;
+            align-self: start;
+        }
+
+        .event-poster-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+            transition: transform 0.35s ease;
+        }
+
+        .event-poster-box:hover .event-poster-img {
+            transform: scale(1.03);
+        }
+
+        .poster-zoom-badge {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            padding: 6px 11px;
+            background: rgba(14, 14, 17, 0.78);
+            border: 1px solid rgba(200, 169, 126, 0.45);
+            border-radius: 20px;
+            color: var(--accent, #c8a97e);
+            font-size: 12px;
+            backdrop-filter: blur(4px);
+            opacity: 0.85;
+            transition: opacity 0.2s, background 0.2s, color 0.2s;
+        }
+
+        .event-poster-box:hover .poster-zoom-badge {
+            opacity: 1;
+            background: var(--accent, #c8a97e);
+            color: #111;
+        }
+
+        /* Правая колонка: детали */
+        .event-info-col {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .event-date-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            align-self: flex-start;
+            padding: 7px 14px;
+            background: rgba(200, 169, 126, 0.14);
+            border: 1px solid rgba(200, 169, 126, 0.55);
+            border-radius: 30px;
+            color: var(--accent, #c8a97e);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .event-title {
+            font-family: var(--font-heading, 'Cinzel', serif);
+            font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+            line-height: 1.18;
+            color: #fff;
+            margin: 0 0 18px 0;
+            word-break: break-word;
+        }
+
+        .event-accent-line {
+            width: 68px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent, #c8a97e), transparent);
+            margin-bottom: 24px;
+        }
+
+        .event-description {
+            font-size: 1.05rem;
+            line-height: 1.75;
+            color: #d6d6d6;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0 0 28px 0;
+        }
+
+        /* Инфо-плитки (Когда / Где) */
+        .event-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .event-meta-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid #2b2b2e;
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+
+        .event-meta-label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent, #c8a97e);
+            margin-bottom: 6px;
+        }
+
+        .event-meta-value {
+            font-size: 14px;
+            color: #f0f0f0;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        /* Кнопки действий */
+        .event-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: auto;
+        }
+
+            .event-actions .btn {
+                padding: 14px 24px;
+                font-size: 15px;
+                border-radius: 8px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                cursor: pointer;
+                text-decoration: none;
+            }
+
+        .event-share-status {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #4caf50;
+        }
+
+        /* Состояния загрузки и ошибки */
+        .event-state-box {
+            text-align: center;
+            padding: 160px 20px 100px;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+            .event-state-box h2 {
+                color: var(--accent, #c8a97e);
+                font-family: var(--font-heading, 'Cinzel', serif);
+                margin-bottom: 12px;
+            }
+
+            .event-state-box p {
+                color: #aaa;
+                margin-bottom: 26px;
+                line-height: 1.6;
+            }
+
+        /* Лайтбокс для афиши */
+        .event-lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            z-index: 2000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+            .event-lightbox.open {
+                display: flex;
+            }
+
+            .event-lightbox img {
+                max-width: 92vw;
+                max-height: 86vh;
+                border-radius: 10px;
+                object-fit: contain;
+                box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+            }
+
+        .event-lightbox-close {
+            position: absolute;
+            top: 18px;
+            right: 24px;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 38px;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        /* Адаптив */
+        @media (max-width: 900px) {
+            .event-showcase {
+                grid-template-columns: 1fr;
+                gap: 28px;
+                padding: 22px;
+            }
+
+            .event-poster-box {
+                max-width: 360px;
+                margin: 0 auto;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .event-page-wrap {
+                padding: 105px 14px 50px;
+            }
+
+            .event-showcase {
+                padding: 18px;
+                border-radius: 14px;
+            }
+
+            .event-meta-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .event-actions {
+                flex-direction: column;
+            }
+
+                .event-actions .btn {
+                    width: 100%;
+                }
         }
     </style>
 </head>
@@ -61,19 +332,75 @@
 
     <header class="header">
         <div class="container nav-container">
-            <a href="index.html" class="logo">Бар 12.8</a>
-            <a href="index.html" class="btn btn-outline">На главную</a>
+            <a href="index.html" class="logo">
+                <img src="/img/vaz10.jpeg" alt="Бар 12.8" class="logo-img" width="90" height="90">
+                <span>Бар 12.8</span>
+            </a>
+            <nav class="nav-links">
+                <a href="index.html#about">О нас</a>
+                <a href="index.html#events">Афиша</a>
+                <a href="index.html#menu">Меню</a>
+                <a href="index.html#gallery">Интерьер</a>
+                <a href="index.html#contacts">Контакты</a>
+            </nav>
+            <button class="btn btn-primary" onclick="openBookingModal()">Бронирование</button>
         </div>
     </header>
 
-    <div id="event-content">
-        <section class="section" style="min-height: 70vh; display:flex; align-items:center; justify-content:center;">
+    <main id="event-content">
+        <div class="event-state-box">
             <p class="loading">Загрузка информации о событии...</p>
-        </section>
+        </div>
+    </main>
+
+    <footer class="footer" id="contacts">
+        <div class="container footer-content">
+            <div class="footer-block">
+                <h3>Локация</h3>
+                <p>Ленинградское шоссе 128к2</p>
+                <p>Ежедневно с 16:00 до 03:00</p>
+            </div>
+            <div class="footer-block">
+                <h3>Бронирование</h3>
+                <p>+7 (999) 000-00-00</p>
+                <p>info@mybar.ru</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Лайтбокс для афиши -->
+    <div class="event-lightbox" id="eventLightbox" onclick="closePosterLightbox(event)">
+        <button type="button" class="event-lightbox-close" onclick="closePosterLightbox()" aria-label="Закрыть">&times;</button>
+        <img id="eventLightboxImg" src="" alt="">
+    </div>
+
+    <!-- Модалка бронирования -->
+    <div class="modal" id="bookingModal" aria-hidden="true">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeBookingModal()">&times;</span>
+            <h3>Бронирование столика</h3>
+
+            <div id="myBookingView" class="my-booking-view" style="display: none;"></div>
+
+            <form id="bookingForm" onsubmit="submitBooking(event)">
+                <input type="text" name="name" placeholder="Ваше имя" required autocomplete="name">
+                <input type="tel" name="phone" placeholder="Телефон (+7...)" required autocomplete="tel">
+                <div class="row">
+                    <input type="date" name="date" required id="bookingDate">
+                    <input type="time" name="time" required id="bookingTime">
+                </div>
+                <input type="number" name="persons" min="1" max="20" placeholder="Количество гостей" required value="2">
+                <textarea name="description" id="bookingDescription" rows="2" maxlength="400" placeholder="Пожелания (зал, диван, комментарий)..."></textarea>
+                <button type="submit" class="btn btn-primary btn-block" id="bookingSubmitBtn">Подтвердить заявку</button>
+            </form>
+
+            <div id="bookingStatusMsg" class="booking-status-msg"></div>
+        </div>
     </div>
 
     <script>
-        // Служебная функция экранирования
+        let currentEvent = null;
+
         function escapeHtml(str) {
             if (!str) return '';
             return String(str)
@@ -84,54 +411,353 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // Загружаем событие при открытии страницы
+        // Подгружаем актуальный логотип из БД
+        async function fetchLogo() {
+            const logoImgs = document.querySelectorAll('.logo-img');
+            if (logoImgs.length === 0) return;
+            try {
+                const res = await fetch('/api/logo');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.imageUrl) {
+                    logoImgs.forEach(img => { img.src = data.imageUrl; });
+                }
+            } catch (_) { }
+        }
+
+        // Лайтбокс афиши
+        function openPosterLightbox(src) {
+            const lb = document.getElementById('eventLightbox');
+            document.getElementById('eventLightboxImg').src = src;
+            lb.classList.add('open');
+        }
+
+        function closePosterLightbox(event) {
+            const lb = document.getElementById('eventLightbox');
+            if (!event || event.target === lb) {
+                lb.classList.remove('open');
+            }
+        }
+
+        // Кнопка "Поделиться"
+        async function shareEvent() {
+            const statusEl = document.getElementById('shareStatus');
+            const url = window.location.href;
+            const title = currentEvent ? `${currentEvent.name} — Бар 12.8` : document.title;
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title, url });
+                    return;
+                } catch (_) { }
+            }
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(url);
+                } else {
+                    const tmp = document.createElement('textarea');
+                    tmp.value = url;
+                    tmp.style.position = 'fixed';
+                    tmp.style.opacity = '0';
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    document.execCommand('copy');
+                    tmp.remove();
+                }
+                if (statusEl) {
+                    statusEl.textContent = 'Ссылка на событие скопирована!';
+                    setTimeout(() => { statusEl.textContent = ''; }, 3000);
+                }
+            } catch (_) { }
+        }
+
+        // ---------------------------------------------------
+        // БРОНИРОВАНИЕ С АВТОПОДСТАНОВКОЙ СОБЫТИЯ
+        // ---------------------------------------------------
+        const BOOKING_STATUS_META = {
+            0: { text: 'Ожидает подтверждения', cls: 'status-created', active: true },
+            1: { text: 'Подтверждено', cls: 'status-confirmed', active: true },
+            2: { text: 'Отменено вами', cls: 'status-canceled', active: false },
+            3: { text: 'Отменено администратором', cls: 'status-canceled', active: false }
+        };
+
+        function setBookingMessage(text = '', color = '#fff') {
+            const el = document.getElementById('bookingStatusMsg');
+            if (!el) return;
+            el.style.color = color;
+            el.textContent = text;
+        }
+
+        function formatBookingPhone(num) {
+            const s = String(num || '');
+            if (s.length === 11 && s.startsWith('7')) {
+                return `+7 (${s.slice(1, 4)}) ${s.slice(4, 7)}-${s.slice(7, 9)}-${s.slice(9, 11)}`;
+            }
+            return s ? `+${s}` : '—';
+        }
+
+        function formatBookingStartTime(str) {
+            if (!str || str.length < 16) return str || '—';
+            const [datePart, timePart] = str.split(' ');
+            const [y, m, d] = datePart.split('-');
+            return `${d}.${m}.${y} в ${timePart}`;
+        }
+
+        function prefillBookingFromEvent() {
+            if (!currentEvent) return;
+
+            const descEl = document.getElementById('bookingDescription');
+            if (descEl && !descEl.value.trim() && currentEvent.name) {
+                descEl.value = `Событие: ${currentEvent.name}`;
+            }
+
+            // Если дата события в формате "DD.MM.YYYY HH:MM" и она ещё не прошла — подставляем в форму
+            const rawDate = currentEvent.event_date || currentEvent.formatted_date || '';
+            const match = rawDate.match(/^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}:\d{2})/);
+            if (match) {
+                const isoDate = `${match[3]}-${match[2]}-${match[1]}`;
+                const todayIso = new Date().toISOString().split('T')[0];
+                const dateInput = document.getElementById('bookingDate');
+                const timeInput = document.getElementById('bookingTime');
+                if (dateInput && isoDate >= todayIso && !dateInput.value) {
+                    dateInput.value = isoDate;
+                }
+                if (timeInput && !timeInput.value) {
+                    timeInput.value = match[4];
+                }
+            }
+        }
+
+        function showBookingForm() {
+            document.getElementById('myBookingView').style.display = 'none';
+            document.getElementById('bookingForm').style.display = '';
+            prefillBookingFromEvent();
+        }
+
+        function renderMyBooking(booking) {
+            const view = document.getElementById('myBookingView');
+            const form = document.getElementById('bookingForm');
+            const meta = BOOKING_STATUS_META[booking.status] || BOOKING_STATUS_META[0];
+
+            const actionHtml = meta.active
+                ? `<button type="button" class="btn-danger-outline" id="cancelBookingBtn" onclick="cancelMyBooking()">Отменить бронирование</button>`
+                : `<button type="button" class="btn btn-primary btn-block" onclick="showBookingForm()">Забронировать новый столик</button>`;
+
+            view.innerHTML = `
+                    <span class="booking-badge ${meta.cls}">${meta.text}</span>
+                    <div class="booking-card">
+                        <div class="booking-card-row">
+                            <span class="booking-card-label">Дата и время</span>
+                            <span class="booking-card-value">${escapeHtml(formatBookingStartTime(booking.startTime))}</span>
+                        </div>
+                        <div class="booking-card-row">
+                            <span class="booking-card-label">Гостей</span>
+                            <span class="booking-card-value">${Number(booking.sumUsers) || 0}</span>
+                        </div>
+                        <div class="booking-card-row">
+                            <span class="booking-card-label">Телефон</span>
+                            <span class="booking-card-value">${escapeHtml(formatBookingPhone(booking.userNumber))}</span>
+                        </div>
+                        ${booking.description ? `
+                        <div class="booking-card-row">
+                            <span class="booking-card-label">Комментарий</span>
+                            <span class="booking-card-value">${escapeHtml(booking.description)}</span>
+                        </div>` : ''}
+                    </div>
+                    ${actionHtml}
+                `;
+
+            form.style.display = 'none';
+            view.style.display = 'flex';
+        }
+
+        async function openBookingModal() {
+            const modal = document.getElementById('bookingModal');
+            const dateInput = document.getElementById('bookingDate');
+            if (dateInput) {
+                dateInput.min = new Date().toISOString().split('T')[0];
+            }
+
+            modal.style.display = 'flex';
+            modal.setAttribute('aria-hidden', 'false');
+            setBookingMessage('Проверка бронирования...', '#aaa');
+
+            try {
+                const response = await fetch('/api/booking');
+                if (response.status === 404) {
+                    setBookingMessage('');
+                    showBookingForm();
+                    return;
+                }
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const booking = await response.json();
+                setBookingMessage('');
+                renderMyBooking(booking);
+            } catch (_) {
+                setBookingMessage('');
+                showBookingForm();
+            }
+        }
+
+        function closeBookingModal() {
+            const modal = document.getElementById('bookingModal');
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+            setBookingMessage('');
+        }
+
+        window.addEventListener('click', (event) => {
+            const modal = document.getElementById('bookingModal');
+            if (event.target === modal) closeBookingModal();
+        });
+
+        async function submitBooking(event) {
+            event.preventDefault();
+            const btn = document.getElementById('bookingSubmitBtn');
+            btn.disabled = true;
+            btn.innerText = 'Отправка...';
+            setBookingMessage('');
+
+            const formData = new FormData(event.target);
+            const payload = Object.fromEntries(formData.entries());
+            payload.persons = Number(payload.persons);
+
+            try {
+                const response = await fetch('/api/booking', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    const booking = await response.json();
+                    event.target.reset();
+                    renderMyBooking(booking);
+                    setBookingMessage('Заявка принята! Мы свяжемся с вами для подтверждения.', '#4caf50');
+                } else {
+                    const errText = await response.text();
+                    setBookingMessage(errText || 'Не удалось оформить бронь.', '#f44336');
+                }
+            } catch (_) {
+                setBookingMessage('Сервер временно недоступен. Позвоните по телефону бара.', '#f44336');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Подтвердить заявку';
+            }
+        }
+
+        async function cancelMyBooking() {
+            if (!confirm('Вы уверены, что хотите отменить бронирование?')) return;
+            const btn = document.getElementById('cancelBookingBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Отмена...';
+            }
+            try {
+                const response = await fetch('/api/booking', { method: 'DELETE' });
+                if (response.ok) {
+                    renderMyBooking(await response.json());
+                    setBookingMessage('Бронирование отменено.', '#c8a97e');
+                } else {
+                    setBookingMessage('Не удалось отменить бронирование.', '#f44336');
+                    if (btn) { btn.disabled = false; btn.textContent = 'Отменить бронирование'; }
+                }
+            } catch (_) {
+                setBookingMessage('Ошибка сети.', '#f44336');
+                if (btn) { btn.disabled = false; btn.textContent = 'Отменить бронирование'; }
+            }
+        }
+
+        // ---------------------------------------------------
+        // ЗАГРУЗКА СОБЫТИЯ
+        // ---------------------------------------------------
         document.addEventListener('DOMContentLoaded', async () => {
-            // Вытаскиваем ID из адресной строки (например, ?id=1)
+            fetchLogo();
+
             const urlParams = new URLSearchParams(window.location.search);
             const eventId = urlParams.get('id');
             const container = document.getElementById('event-content');
 
             if (!eventId) {
-                container.innerHTML = '<section class="section container"><h2 style="text-align:center;">Событие не найдено</h2></section>';
+                container.innerHTML = `
+                        <div class="event-state-box">
+                            <h2>Событие не найдено</h2>
+                            <p>Не указан идентификатор мероприятия.</p>
+                            <a href="index.html#events" class="btn btn-primary">К афише событий</a>
+                        </div>
+                    `;
                 return;
             }
 
             try {
-                // Обращаемся к нашему новому C++ роуту
-                const response = await fetch(`/api/events/${eventId}`);
+                const response = await fetch(`/api/events/${encodeURIComponent(eventId)}`);
                 if (!response.ok) throw new Error('Событие не найдено');
-                
+
                 const evt = await response.json();
-                const imageUrl = escapeHtml(evt.imageUrl || evt.image_url) || '/img/event-placeholder.png';
+                currentEvent = evt;
 
-                // Рендерим страницу
+                const rawImg = evt.imageUrl || evt.image_url || '/img/dish-placeholder.png';
+                const safeImg = escapeHtml(rawImg);
+                const eventDate = escapeHtml(evt.event_date || evt.formatted_date || 'Скоро');
+                const eventName = escapeHtml(evt.name || 'Событие');
+                const eventDesc = escapeHtml(evt.description || 'Подробности уточняйте у бармена.');
+
                 container.innerHTML = `
-                    <section class="event-detail-hero" style="background-image: url('${imageUrl}');">
-                        <div class="event-detail-overlay"></div>
-                        <div class="container event-detail-content">
-                            <a href="index.html#events" class="back-link">❮ Вернуться к афише</a>
-                            <span class="event-detail-date">${escapeHtml(evt.event_date || evt.formatted_date)}</span>
-                            <h1 style="font-size: 3rem; margin:0;">${escapeHtml(evt.name)}</h1>
-                        </div>
-                    </section>
-                    
-                    <section class="section container" style="max-width: 800px; padding-top: 20px;">
-                        <div class="event-detail-desc">${escapeHtml(evt.description)}</div>
-                    </section>
-                `;
-                
-                // Меняем title вкладки браузера
-                document.title = `${escapeHtml(evt.name)} — Бар 12.8`;
+                        <div class="event-ambient-bg" style="background-image: url('${safeImg}');"></div>
 
+                        <div class="event-page-wrap">
+                            <a href="index.html#events" class="event-back-link">
+                                <span>&larr;</span>
+                                <span>Вернуться к афише</span>
+                            </a>
+
+                            <article class="event-showcase">
+                                <div class="event-poster-box" onclick="openPosterLightbox(this.querySelector('img').src)">
+                                    <img class="event-poster-img"
+                                         src="${safeImg}"
+                                         alt="${eventName}"
+                                         onerror="this.onerror=null; this.src='/img/dish-placeholder.png';">
+                                    <span class="poster-zoom-badge">Увеличить афишу</span>
+                                </div>
+
+                                <div class="event-info-col">
+                                    <div class="event-date-pill">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                                        </svg>
+                                        <span>${eventDate}</span>
+                                    </div>
+
+                                    <h1 class="event-title">${eventName}</h1>
+                                    <div class="event-accent-line"></div>
+
+                                    <div class="event-description">${eventDesc}</div>
+
+                                    <div class="event-actions">
+                                        <button type="button" class="btn btn-outline" onclick="openBookingModal()">Забронировать столик</button>
+                                        <button type="button" class="btn btn-outline" onclick="shareEvent()">Поделиться</button>
+                                        <a href="index.html#menu" class="btn btn-outline">Меню бара</a>
+                                    </div>
+                                    <div id="shareStatus" class="event-share-status"></div>
+                                </div>
+                            </article>
+                        </div>
+                    `;
+
+                document.title = `${evt.name || 'Событие'} — Бар 12.8`;
             } catch (err) {
                 console.error(err);
                 container.innerHTML = `
-                    <section class="section container" style="text-align:center; padding-top: 150px;">
-                        <h2>Ошибка загрузки</h2>
-                        <p style="color: #aaa; margin-bottom: 20px;">Возможно, это событие уже прошло или было удалено.</p>
-                        <a href="index.html" class="btn btn-primary">Вернуться на главную</a>
-                    </section>
-                `;
+                        <div class="event-state-box">
+                            <h2>Ошибка загрузки</h2>
+                            <p>Возможно, это событие уже прошло или было удалено.</p>
+                            <a href="index.html" class="btn btn-primary">Вернуться на главную</a>
+                        </div>
+                    `;
             }
         });
     </script>
